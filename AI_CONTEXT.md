@@ -15,6 +15,7 @@ Não inclui: compilação do `llama.cpp`, download de modelos, configuração de
 - Máquina: Ancalagon (dual-boot Windows + Ubuntu Server 24.04)
 - GPU: NVIDIA RTX 4070 Ti SUPER, 16 GB VRAM, CUDA 13.2
 - CPU: Ryzen 5 7600X (6c/12t)
+- RAM: 32 GB DDR5 — com a VRAM, teto prático de ~40-42 GB para pesos (descontados SO, buffers CUDA e KV). O Flint (25 GB) já põe 25 camadas de experts na RAM; um GGUF acima disso não roda (ex.: Qwen3.8-Flash-Next, 85-93 GB em Q4)
 - Acesso: SSH por chave a `Anc_U-T` (alias no `~/.ssh/config` do Glaurung → Tailscale `100.64.0.10`; LAN por DHCP, sem IP fixo — use `Ancalagon.local`; em 2026-11-02 era `.19` e o antigo `.8` é outro aparelho)
 
 ## Arquitetura em uma tela
