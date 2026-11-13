@@ -206,6 +206,11 @@ O `name` do model em `opencode.json` deve casar com o que está atualmente carre
 
 Se mexer em `-c` nos `.service` (Ancalagon) ou no comando manual (Glaurung), ajustar `limit.context` aqui.
 
+O `name` de cada model (o que a TUI mostra) é curto de propósito, no padrão `Modelo-Host`: `Flint-Anc`,
+`Flint-Mac`, `Qwen3.8-Anc`, `Gemma4-Mac-MLX`. Quant, flags e tok/s ficam nesta tabela e nos `TUNING.md`, não no
+nome. A chave (`ancalagon/flint`, `glaurung/flint`) é o ID enviado ao servidor e o que o `gla`/`llm-gateway`
+usam: não renomear.
+
 ## Pré-prompt de regras para os modelos locais: [`AGENTS.md`](AGENTS.md)
 
 9 regras contra os erros que os modelos locais cometem como agente: mexer em teste para passar, mudar a saída

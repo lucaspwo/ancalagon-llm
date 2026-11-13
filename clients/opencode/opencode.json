@@ -9,35 +9,35 @@
       },
       "models": {
         "coder": {
-          "name": "Qwen3-Coder 30B-A3B Q4_K_M (MoE, ncmoe=17, ub 2048)",
+          "name": "Qwen3-Coder-Anc",
           "limit": {
             "context": 98304,
             "output": 32768
           }
         },
         "qwen36": {
-          "name": "Qwen3.6-27B TQ3_4S (TQ3 fork, 100% GPU)",
+          "name": "Qwen3.6-Anc",
           "limit": {
             "context": 40960,
             "output": 16384
           }
         },
         "qwen38": {
-          "name": "Qwen3.8-27B IQ3_M (TQ3 fork, 100% GPU)",
+          "name": "Qwen3.8-Anc",
           "limit": {
             "context": 40960,
             "output": 16384
           }
         },
         "gemma4": {
-          "name": "Gemma 4 26B-A4B-it Q4_K_M (MoE, ncmoe=8, ub 2048)",
+          "name": "Gemma4-Anc",
           "limit": {
             "context": 98304,
             "output": 32768
           }
         },
         "flint": {
-          "name": "Recursive Flint 40B-A2.5B UD-Q4_K_XL (MoE, ncmoe=25, ub 2048, ctx 128K)",
+          "name": "Flint-Anc",
           "limit": {
             "context": 131072,
             "output": 32768
@@ -53,21 +53,21 @@
       },
       "models": {
         "qwen36": {
-          "name": "Qwen3.6-27B Q4_K_M dense (Metal, M4 Pro, KV q8_0, ctx 48K, ~12 tok/s)",
+          "name": "Qwen3.6-Mac",
           "limit": {
             "context": 49152,
             "output": 16384
           }
         },
         "gemma4": {
-          "name": "Gemma 4 26B-A4B-it Q4_K_M MoE (Metal, M4 Pro, KV q8_0, ctx 80K, ~55 tok/s)",
+          "name": "Gemma4-Mac",
           "limit": {
             "context": 81920,
             "output": 16384
           }
         },
         "flint": {
-          "name": "Flint 40B-A2.5B UD-IQ3_XXS MoE (Metal, M4 Pro, KV q8_0, ctx 64K, ~50 tok/s)",
+          "name": "Flint-Mac",
           "limit": {
             "context": 65536,
             "output": 16384
@@ -83,14 +83,14 @@
       },
       "models": {
         "mlx-community/Qwen3.6-27B-4bit": {
-          "name": "Qwen3.6-27B 4-bit MLX (~13.7 tok/s, +37% vs llama.cpp)",
+          "name": "Qwen3.6-Mac-MLX",
           "limit": {
             "context": 49152,
             "output": 16384
           }
         },
         "lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit": {
-          "name": "Gemma 4 26B-A4B 4-bit MLX (~57 tok/s, +14% vs llama.cpp)",
+          "name": "Gemma4-Mac-MLX",
           "limit": {
             "context": 81920,
             "output": 16384
