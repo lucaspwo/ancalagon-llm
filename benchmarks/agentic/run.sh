@@ -10,6 +10,9 @@
 #   RUNS    onde ficam as cópias de trabalho e os logs (default: $TMPDIR/ancalagon-agentic)
 #   PROMPT_FILE  pré-prompt usado em COND=com (default: ../../clients/opencode/AGENTS.md)
 #   DRY     se definido, roda "$DRY" no lugar do opencode (autoteste dos avaliadores)
+#   OC_CONFIG    opencode.json copiado para a tarefa (default: opencode-direct.json = Ancalagon direto)
+#   OC_PROVIDER  provider usado no -m (default: ancdirect). Glaurung local:
+#                OC_CONFIG=opencode-glaurung.json OC_PROVIDER=glaurung
 #
 # Saída: 1 linha TSV em $RUNS/results.tsv (e no stdout). Método e resultados: benchmarks/TUNING.md §20.
 set -u
@@ -17,6 +20,8 @@ M=$1; T=$2; C=$3; TAG=$4
 H=$(cd "$(dirname "$0")" && pwd)
 RUNS=${RUNS:-${TMPDIR:-/tmp}/ancalagon-agentic}
 PROMPT_FILE=${PROMPT_FILE:-$H/../../clients/opencode/AGENTS.md}
+OC_CONFIG=${OC_CONFIG:-opencode-direct.json}
+OC_PROVIDER=${OC_PROVIDER:-ancdirect}
 W=$RUNS/$M-$T-$C-$TAG; L=$W.log
 mkdir -p "$RUNS"; rm -rf "$W"
 case $T in
@@ -32,7 +37,7 @@ cp -R "$H/tasks/$T" "$W"
 # Repositório git na cópia: o modelo pode usar git diff, e o diffstat final mede o tamanho da mudança.
 ( cd "$W" && printf '__pycache__/\n' > .gitignore && git init -q . && git add -A \
   && git -c user.name=bench -c user.email=bench@localhost commit -qm base )
-cp "$H/opencode-direct.json" "$W/opencode.json"
+cp "$H/$OC_CONFIG" "$W/opencode.json"
 [ "$C" = com ] && cp "$PROMPT_FILE" "$W/AGENTS.md"
 
 # O opencode 2.2.5 às vezes deixa um "opencode serve" órfão que trava o run seguinte: ao fim,
@@ -40,7 +45,7 @@ cp "$H/opencode-direct.json" "$W/opencode.json"
 antes=$(pgrep -f "opencode serve" | sort)
 cd "$W"; t0=$(date +%s)
 if [ -n "${DRY:-}" ]; then eval "$DRY" > "$L" 2>&1
-else timeout "$LIM" opencode run --auto -m "ancdirect/$M" "$PROMPT" > "$L" 2>&1; fi
+else timeout "$LIM" opencode run --auto -m "$OC_PROVIDER/$M" "$PROMPT" > "$L" 2>&1; fi
 rc=$?; dt=$(( $(date +%s)-t0 ))
 for pid in $(comm -13 <(echo "$antes") <(pgrep -f "opencode serve" | sort)); do kill "$pid" 2>/dev/null; done
 

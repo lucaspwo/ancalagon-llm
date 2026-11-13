@@ -17,6 +17,9 @@ cat ${TMPDIR}ancalagon-agentic/results.tsv       # 1 linha por run
   `python3 hidden/gen_goldens.py tasks/refactor hidden hidden/goldens.json`.
 - `AGENTS.v1.md` — o pré-prompt medido em 2026-11-04. O vigente é `../../clients/opencode/AGENTS.md`
   (`COND=com` usa ele; `PROMPT_FILE=` troca).
+- `opencode-glaurung.json` — provider `glaurung` no `llama-server` local do Mac (`:1235`). Uso:
+  `OC_CONFIG=opencode-glaurung.json OC_PROVIDER=glaurung ./run.sh flint hard com g1` com o `gla flint`
+  (ou o comando manual) já de pé. Resultado de 2026-11-13: `clients/glaurung-llm/TUNING.md` § Flint.
 - `opencode-direct.json` — provider `ancdirect` direto no Ancalagon (sem o `llm-gateway`), com o `limit.context`
   de cada preset.
 

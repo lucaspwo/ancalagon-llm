@@ -65,6 +65,13 @@
             "context": 81920,
             "output": 16384
           }
+        },
+        "flint": {
+          "name": "Flint 40B-A2.5B UD-IQ3_XXS MoE (Metal, M4 Pro, KV q8_0, ctx 64K, ~50 tok/s)",
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          }
         }
       }
     },

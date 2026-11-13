@@ -121,6 +121,28 @@ nohup ~/git/llama.cpp/build/bin/llama-server \
 until curl -sf http://127.0.0.1:1235/v1/models > /dev/null; do sleep 1; done && echo ready
 ```
 
+**Flint 40B-A2.5B (MoE, ~50 tok/s, ctx 64K — alternativa local ao `ancalagon/flint`):**
+
+O jeito curto é `gla flint` (sobe, grava `glaurung/flint` como `model` e abre o opencode). Manual:
+
+```bash
+PIDS=$(lsof -tnP -iTCP:1235 -sTCP:LISTEN); [ -n "$PIDS" ] && kill $PIDS
+
+# llama-server do Homebrew: o ~/git/llama.cpp (b8995) não conhece a arquitetura `flint`
+nohup /opt/homebrew/bin/llama-server \
+  -m ~/LLM-Models/flint-GGUF/flint-UD-IQ3_XXS.gguf \
+  --host 127.0.0.1 --port 1235 \
+  -c 65536 -np 1 -ngl 99 -fa on \
+  --cache-type-k q8_0 --cache-type-v q8_0 \
+  --jinja --alias flint \
+  > /tmp/llama-server.log 2>&1 &
+
+until curl -sf http://127.0.0.1:1235/v1/models > /dev/null; do sleep 1; done && echo ready
+```
+
+Sem `--no-mmap` de propósito (no Flint, mmap foi ~10% mais rápido), e o GGUF fica no SSD interno, não no
+IronWolf. Os motivos estão em [`TUNING.md` § Flint](../glaurung-llm/TUNING.md#flint-40b-a25b-moe-25b-ativos--2026-11-13).
+
 Para parar: `kill $(lsof -tnP -iTCP:1235 -sTCP:LISTEN)`.
 
 ### Glaurung MLX (porta 1236, troca dinâmica)
@@ -161,6 +183,7 @@ opencode
 /model ancalagon/flint       # remoto, MoE 40B-A2.5B, ctx 128K — o melhor agente (TUNING.md §18)
 /model glaurung/qwen36       # local llama.cpp, dense 27B Q4_K_M Metal (raciocínio, ~12 tok/s)
 /model glaurung/gemma4       # local llama.cpp, MoE 26B-A4B Q4_K_M Metal (~55 tok/s, ctx 80K)
+/model glaurung/flint        # local llama.cpp, MoE 40B-A2.5B UD-IQ3_XXS Metal (~50 tok/s, ctx 64K) — agente local
 /model glaurung-mlx/mlx-community/Qwen3.6-27B-4bit                            # local MLX dense (~13.7 tok/s)
 /model glaurung-mlx/lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit            # local MLX MoE (~57 tok/s)
 ```
@@ -177,6 +200,7 @@ O `name` do model em `opencode.json` deve casar com o que está atualmente carre
 | ancalagon/flint          | 131 072 | 32 768 | Casamento com `-c 131072` do `llama-flint.service`  |
 | **glaurung/qwen36**      | **49 152** | **16 384** | **llama.cpp Metal — M4 Pro 24 GB; teto antes de swap. Ver TUNING.md** |
 | **glaurung/gemma4**      | **81 920** | **16 384** | **llama.cpp Metal — MoE 4B ativos, ctx maior viável. Ver TUNING.md** |
+| **glaurung/flint**       | **65 536** | **16 384** | **llama.cpp Metal (Homebrew) — UD-IQ3_XXS 14,5 GB, cabe junto com navegador. Ver TUNING.md § Flint** |
 | **glaurung-mlx/mlx-community/Qwen3.6-27B-4bit** | 49 152 | 16 384 | MLX (Apple-native) — Qwen3.6 dense; +37% vs llama.cpp |
 | **glaurung-mlx/lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit** | 81 920 | 16 384 | MLX (Apple-native) — Gemma 4 MoE; +14% vs llama.cpp |
 
@@ -240,7 +264,7 @@ Armadilhas do opencode 2.2.5 vistas aqui:
 | Caso | Provider |
 |---|---|
 | Mac em casa, Ancalagon ligado | `ancalagon/*` (3× mais rápido que local, ctx maior) |
-| Avião / sem rede / Tailscale fora | `glaurung-mlx/*` (default offline) |
+| Avião / sem rede / Tailscale fora | `glaurung-mlx/*` (default offline); para tarefa agêntica, `glaurung/flint` (3/3 no benchmark agêntico, ~2× o tempo do Ancalagon — glaurung-llm/TUNING.md § Flint) |
 | Privacidade total (nada sai do dispositivo) | `glaurung-mlx/*` ou `glaurung/*` |
 | Velocidade local máxima | `glaurung-mlx/*` (MoE Gemma 57 tok/s, dense Qwen 13.7 tok/s) |
 | Raciocínio formal / matemática crítica | `glaurung/qwen36` (llama.cpp Q4_K_M — K-quants preserva precisão melhor que MLX 4-bit uniforme) |

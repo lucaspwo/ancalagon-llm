@@ -64,12 +64,13 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 - `scripts/setup-system.sh:31` — enables `nvidia-suspend/resume/hibernate.service` only if present (driver series 615 dropped them; suspend is in-driver with `PreserveVideoMemoryAllocations=1` — before 2026-11-02 their absence aborted the whole script)
 - `scripts/setup-system.sh:50` — installs `systemd/99-wol.yaml` to `/etc/netplan/` + `netplan apply`
 - `scripts/setup-system.sh:75` — installs and `enable --now`s `gpu-guard.service`
-- `clients/glaurung-llm/gla:16` — `_pids_on_port()` / `:20` `_kill_port()` — port-based process discovery/kill via `lsof`
-- `clients/glaurung-llm/gla:47` — `_mutex()` — frees ports 1235 (llama.cpp) and 1236 (MLX) before starting a new backend
-- `clients/glaurung-llm/gla:56` — `_start_lcpp_qwen36()` / `:68` `_start_lcpp_gemma4()` — start local `llama-server` with tuned flags (KV q8/q8, `--no-mmap --jinja`)
-- `clients/glaurung-llm/gla:80` — `_start_mlx()` — starts `mlx_lm.server` (lazy load, no `--model` flag)
-- `clients/glaurung-llm/gla:103` — `_set_opencode_model()` — rewrites `.model` in `opencode.json` via `jq`
-- `clients/glaurung-llm/gla:159` — `cmd_run()` — preflight validation → mutex → start → wait → write model → `exec opencode`
+- `clients/glaurung-llm/gla:21` — `_pids_on_port()` / `:25` `_kill_port()` — port-based process discovery/kill via `lsof`
+- `clients/glaurung-llm/gla:52` — `_mutex()` — frees ports 1235 (llama.cpp) and 1236 (MLX) before starting a new backend
+- `clients/glaurung-llm/gla:61` — `_start_lcpp_qwen36()` / `:73` `_start_lcpp_gemma4()` — start local `llama-server` with tuned flags (KV q8/q8, `--no-mmap --jinja`)
+- `clients/glaurung-llm/gla:85` — `_start_lcpp_flint()` — Flint UD-IQ3_XXS via the **Homebrew** `llama-server` (`~/git/llama.cpp` is too old for the `flint` arch), mmap on, ctx 64K
+- `clients/glaurung-llm/gla:99` — `_start_mlx()` — starts `mlx_lm.server` (lazy load, no `--model` flag)
+- `clients/glaurung-llm/gla:122` — `_set_opencode_model()` — rewrites `.model` in `opencode.json` via `jq`
+- `clients/glaurung-llm/gla:179` — `cmd_run()` — preflight validation → mutex → start → wait → write model → `exec opencode`
 - `skills/delegando-ancalagon/anc-delegate:36` — `active_service()` — SSH probe for the currently active `llama-*.service`
 - `skills/delegando-ancalagon/anc-delegate:45` — `ensure_model()` — keeps the active service if healthy, else starts via `lmswitch`
 - `skills/delegando-ancalagon/anc-delegate:59` — `wake_and_wait()` — sends `wakeonlan`, polls SSH up to `BOOT_TIMEOUT` (120s)

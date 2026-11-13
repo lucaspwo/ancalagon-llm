@@ -211,6 +211,73 @@ Glaurung está em 65% do Ancalagon — bem melhor que a razão de 0.32 que tính
 
 ---
 
+## Flint 40B-A2.5B (MoE, 2.5B ativos) — 2026-11-13
+
+Objetivo: alternativa local ao `ancalagon/flint` que **deixe usar o Mac** (navegador + VS Code) enquanto roda.
+Pesos do [`unsloth/flint-GGUF`](https://huggingface.co/unsloth/flint-GGUF), em `~/LLM-Models/flint-GGUF/`
+(SSD interno). Arquitetura `flint` exige llama.cpp ≥ b12061: o `~/git/llama.cpp` (b8995) não carrega, o
+`llama-server` do Homebrew (b12110) sim — o `gla flint` usa o do Homebrew.
+
+### Configuração final (`gla flint`)
+
+```
+/opt/homebrew/bin/llama-server -m ~/LLM-Models/flint-GGUF/flint-UD-IQ3_XXS.gguf \
+  --host 127.0.0.1 --port 1235 -c 65536 -np 1 -ngl 99 -fa on \
+  --cache-type-k q8_0 --cache-type-v q8_0 --jinja --alias flint
+```
+
+### Escolha do quant: o que cabe junto com o navegador
+
+| Quant | Tamanho | Resultado com navegador + VS Code abertos |
+|---|---|---|
+| `UD-Q4_K_XL` (o do Ancalagon) | 25,0 GB | não cabe em 24 GB |
+| `UD-Q3_K_XL` | 18,5 GB | roda, mas navegador/VS Code ficam lentos; 1 OOM do Metal (`kIOGPUCommandBufferCallbackErrorOutOfMemory`) no 1º prompt; exige `iogpu.wired_limit_mb=20480` |
+| **`UD-IQ3_XXS`** | **14,5 GB** | **adotado** — ~2,5 GB abaixo do Gemma 4 Q4_K_M, que já convivia bem com o resto |
+
+### Disco: SSD interno, não o IronWolf (USB)
+
+Com folga de RAM, IronWolf e SSD interno empatam (prefill ~650 tok/s nos dois, Q3_K_XL). Quando o navegador
+pressiona a memória, o macOS descarta páginas do modelo (mmap) e as relê do disco: pelo IronWolf a ~120 MB/s o
+prefill do Q3_K_XL caiu para **29 tok/s** (TTFT de 185 s num prompt de 5,4K), e até um prompt de 14 tokens
+esperou 88 s; pelo SSD interno (740-1450 MB/s) ficou em ~690 tok/s. Carga a frio: ~5 min do IronWolf × ~15 s do interno.
+
+### mmap × `--load-mode none` (IQ3_XXS, ctx 64K, Safari + Affinity + Telegram abertos)
+
+| Load mode | prefill 7K | prefill 20K | gen (prompt curto) | swap durante o teste |
+|---|---|---|---|---|
+| **mmap (padrão)** | **638 tok/s** | **512 tok/s** | **49-55 tok/s** | +2,1 GB |
+| `--load-mode none` | 564 | 464 | 46-48 | +1,6 GB |
+
+O oposto do Qwen3.6 denso (onde `--no-mmap` deu +36%). No Flint, mmap é ~10% mais rápido e deixa o macOS
+devolver páginas do modelo ao navegador. Nota: neste build `--no-mmap` não existe mais — virou `--load-mode none`.
+
+### Benchmark agêntico (harness do [`benchmarks/agentic/`](../../benchmarks/agentic/README.md), COND=`com`)
+
+| Tarefa | Glaurung (IQ3_XXS) | Ancalagon (UD-Q4_K_XL, §20, `com`) |
+|---|---|---|
+| hard | ✅ 253 s, 12 calls | ✅ 97-149 s |
+| bugfix | ✅ 352 s, ocultos OK, 4 testes de regressão | ✅ 176-188 s |
+| refactor | ✅ 484 s, 19/19 goldens, `FORMATOS`, zero duplicação | ✅ 204-274 s |
+
+3/3 (n=1), nenhum teste existente alterado, nenhuma sobra, nenhuma tool call inválida no log. ~2× mais lento
+que o Ancalagon, mesma taxa de acerto.
+
+### Ressalvas
+
+- Com o modelo carregado, o swap ainda sobe 1,5-2 GB. A lentidão perceptível do navegador/VS Code foi
+  confirmada com o Q3_K_XL; com o IQ3_XXS ainda falta a impressão de uso real.
+- Estimativa de ~16 GB de working set (14,5 + KV 64K ~0,9 + compute) cabe no limite Metal padrão (~19 GB) sem
+  o `sysctl iogpu.wired_limit_mb` — não verificado depois de um reboot.
+- Prefill ~4-5× mais lento que o Ancalagon (~2.900 tok/s): o 1º turno do opencode (prompt de sistema + tools)
+  custa ~15-20 s; os seguintes reaproveitam o cache do prompt.
+
+### Threshold de regressão (Flint)
+
+Se `gen < 40 tok/s` em prompt curto ou `prefill < 450 tok/s` num prompt de ~7K: regressão. Checar antes se o
+GGUF está no SSD interno e o swap (`sysctl vm.swapusage`).
+
+---
+
 ## MLX — comparação empírica
 
 MLX é o framework próprio da Apple para Apple Silicon. Comparações diretas executadas no mesmo hardware, mesmo prompt ("Explique entropia em 200 tokens"), método wall-clock com `max_tokens=500` (TTFT diluído):
