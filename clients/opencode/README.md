@@ -235,8 +235,10 @@ raiz dele. Remeça com `benchmarks/agentic/matrix.sh <preset> <tag>` ao mexer na
 Desde 2026-11-14 o `~/.config/opencode/opencode.json` do Mac tem
 `"instructions": ["/Users/lucas/.claude/projects/-Users-lucas/memory/MEMORY.md"]`. Esse arquivo é o índice da
 memória geral do Claude Code, que vale em qualquer pasta (backup da config anterior:
-`opencode.json.bak-pre-memory-20261114`). Ele custa ~12,7K caracteres (~3,5K tokens) por request. As notas
-citadas no índice ficam na mesma pasta, e o modelo as lê quando precisa. A memória de cada projeto
+`opencode.json.bak-pre-memory-20261114`). Ele custa ~12,7K caracteres (~3,5K tokens) por request. A segunda
+entrada da lista, [`MEMORIA.md`](MEMORIA.md), diz em que pasta ficam as notas citadas no índice e proíbe
+escrever nela. Sem esse arquivo, o `flint` achou a nota pedida só depois de um glob em todo o `~/.claude`
+(32 s). Com ele, leu o caminho direto (17 s). Testado em 2026-11-14 pelo gateway local. A memória de cada projeto
 (`~/.claude/projects/<pasta>/memory/`) não entra, porque o `instructions` não varia por diretório. Os modelos
 locais só **leem** a memória: quem escreve nela é o Claude Code. Para acrescentar o pré-prompt acima, ponha o
 caminho dele na mesma lista. A config resolvida aparece em `opencode debug config`. Depois de mudar, rode
