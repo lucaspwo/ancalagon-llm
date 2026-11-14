@@ -959,3 +959,27 @@ refactor em 900 s; para ele, o problema que sobra é velocidade, não contexto.
   sem o pré-prompt. A recomendação é manter o pré-prompt pelas regras de segurança (3 e 8), que custam
   pouco, e não esperar dele ganho de acerto.
 
+
+## 21. Visão no preset gemma4: `--mmproj` com o encoder na CPU (2026-11-14)
+
+Motivo: em 11/11 uma imagem mandada ao `flint` pelo opencode travou a sessão em retries. Nenhum preset tinha
+`--mmproj`, e o `llama-server` recusava cada pedido com `500: image input is not supported`. O
+`mmproj-gemma-4-26B-A4B-it-BF16.gguf` (1,2 GB) já estava ao lado do modelo. O Flint não tem `mmproj`
+publicado (`unsloth/flint-GGUF` é só texto).
+
+Medido direto na `:1234`, `cache_prompt: false`, 3 rodadas de um prompt de 7492 tokens:
+
+| Config | VRAM | Prefill | Decode | Imagem 1280×800 |
+|---|---|---|---|---|
+| Sem `--mmproj` (antes) | 14466 MiB | 3830 – 4359 tok/s | 62,2 – 62,3 tok/s | recusada |
+| `--mmproj` na GPU | 15760 MiB | **CUDA out of memory** (servidor caiu) | — | 5,5 – 6,5 s, certa |
+| `--mmproj --no-mmproj-offload` (vigente) | 14466 → 14548 MiB | 4213 – 4373 tok/s | 61,5 – 62,4 tok/s | **17,0 s**, certa |
+
+- Com o encoder na GPU sobravam ~600 MiB, e o buffer do `-ub 2048` não cabia num prompt longo. Na CPU, o
+  texto ficou igual ao de antes.
+- Teste de leitura: uma imagem gerada com título, tabela, uma linha de erro e um círculo laranja. As cinco
+  respostas saíram certas (título, servidor que falhou, latência, mensagem de erro, forma e cor).
+- Teste pesado: imagem 2560×1600 com 23 809 tokens de prompt, resposta certa em 62 s, sem reinício e VRAM
+  estável.
+- O Gemma 4 pensa antes de responder (`reasoning_content`). Com `max_tokens: 400` a resposta à imagem saiu
+  vazia, porque o raciocínio consumiu o orçamento. Com 1500, veio completa.
