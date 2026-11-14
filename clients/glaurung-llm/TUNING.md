@@ -223,7 +223,8 @@ Pesos do [`unsloth/flint-GGUF`](https://huggingface.co/unsloth/flint-GGUF), em `
 ```
 /opt/homebrew/bin/llama-server -m ~/LLM-Models/flint-GGUF/flint-UD-IQ3_XXS.gguf \
   --host 127.0.0.1 --port 1235 -c 65536 -np 1 -ngl 99 -fa on \
-  --cache-type-k q8_0 --cache-type-v q8_0 --jinja --alias flint
+  --cache-type-k q8_0 --cache-type-v q8_0 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --jinja --alias flint
 ```
 
 ### Escolha do quant: o que cabe junto com o navegador
@@ -279,8 +280,8 @@ o único rival próximo do Flint (SWE-bench Verified 74,2, Terminal-Bench 2.1 54
 Nemotron-3.5-Lightning (51,6 / 24,6) e Mellum2.1 12B (47,0) ficam bem atrás; os densos Qwen3.8 27B e Muse
 Glimmer 30B pontuam mais, mas geram a ~12-13 tok/s aqui.
 
-Teste com o mesmo tamanho e quant: `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` `UD-IQ3_XXS` (14,1 GB, em
-`~/LLM-Models/qwen3.6-35b-a3b-GGUF/`) × Flint `UD-IQ3_XXS` (14,5 GB). Ctx 64K, KV q8_0, mmap, navegador aberto,
+Teste com o mesmo tamanho e quant: `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` `UD-IQ3_XXS` (14,1 GB, sha256
+`36f9ec0e…a7150`; apagado depois do teste) × Flint `UD-IQ3_XXS` (14,5 GB). Ctx 64K, KV q8_0, mmap, navegador aberto,
 **cada um com o sampling recomendado pelo fabricante** nos flags do servidor (Flint: `--temp 1.0 --top-p 0.95
 --top-k 20 --min-p 0`; Qwen, "thinking para código": `--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0`).
 
@@ -304,8 +305,9 @@ rodadas. n pequeno: o Qwen pode servir para tarefas curtas e bem cobertas por te
 
 **Achado sobre sampling:** o opencode (2.3.0) não manda `temperature`/`top_p`/`top_k` no request (conferido
 com um servidor falso que registra o corpo), então vale o padrão do `llama-server` (temp 0.8, top-k 40,
-min-p 0.05). O `gla flint` e o `llama-flint.service` do Ancalagon não passam o sampling recomendado pela
-Recursive. Nas 3 tarefas o Flint acertou igual com os dois samplings (r1 × r2); não mudei os presets.
+min-p 0.05). Nas 3 tarefas o Flint acertou igual com os dois samplings (r1 × r2). O `gla flint` passou a
+fixar o sampling da Recursive no servidor, a configuração do r2 (3/3). O `llama-flint.service` do Ancalagon
+continua no padrão: mudar lá pede rodar o `matrix.sh flint` antes.
 
 ### Threshold de regressão (Flint)
 

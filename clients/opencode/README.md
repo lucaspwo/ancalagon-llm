@@ -134,6 +134,7 @@ nohup /opt/homebrew/bin/llama-server \
   --host 127.0.0.1 --port 1235 \
   -c 65536 -np 1 -ngl 99 -fa on \
   --cache-type-k q8_0 --cache-type-v q8_0 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 \
   --jinja --alias flint \
   > /tmp/llama-server.log 2>&1 &
 
@@ -141,7 +142,7 @@ until curl -sf http://127.0.0.1:1235/v1/models > /dev/null; do sleep 1; done && 
 ```
 
 Sem `--no-mmap` de propósito (no Flint, mmap foi ~10% mais rápido), e o GGUF fica no SSD interno, não no
-IronWolf. Os motivos estão em [`TUNING.md` § Flint](../glaurung-llm/TUNING.md#flint-40b-a25b-moe-25b-ativos--2026-11-13).
+IronWolf. O sampling vai no servidor porque o opencode não manda `temperature`/`top_p`/`top_k` no request. Os motivos estão em [`TUNING.md` § Flint](../glaurung-llm/TUNING.md#flint-40b-a25b-moe-25b-ativos--2026-11-13).
 
 Para parar: `kill $(lsof -tnP -iTCP:1235 -sTCP:LISTEN)`.
 
