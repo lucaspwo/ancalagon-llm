@@ -16,6 +16,10 @@ readonly LCPP_GEMMA="$HOME/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-i
 # os pesos a ~120 MB/s quando falta RAM e o prefill desaba (TUNING.md § Flint).
 readonly LCPP_FLINT_BIN="/opt/homebrew/bin/llama-server"
 readonly LCPP_FLINT="$HOME/LLM-Models/flint-GGUF/flint-UD-IQ3_XXS.gguf"
+# Visão: Gemma 4 E4B + mmproj, no SSD interno (como o Flint). Escolhido contra o Qwen3.5 9B: mesmo acerto
+# nos testes de imagem, prefill 2,8x maior (1110 x 395 tok/s), o que pesa no prompt de sistema do opencode.
+readonly LCPP_VISAO="$HOME/LLM-Models/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q8_0.gguf"
+readonly LCPP_VISAO_MMPROJ="$HOME/LLM-Models/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf"
 readonly OPENCODE_CONFIG="$HOME/.config/opencode/opencode.json"
 
 _pids_on_port() {
@@ -96,6 +100,20 @@ _start_lcpp_flint() {
   disown
 }
 
+_start_lcpp_visao() {
+  [ -x "$LCPP_FLINT_BIN" ] || { echo "[gla] llama-server não encontrado em $LCPP_FLINT_BIN (brew install llama.cpp)" >&2; return 1; }
+  [ -f "$LCPP_VISAO" ] || { echo "[gla] modelo de visão não encontrado em $LCPP_VISAO" >&2; return 1; }
+  [ -f "$LCPP_VISAO_MMPROJ" ] || { echo "[gla] mmproj de visão não encontrado em $LCPP_VISAO_MMPROJ" >&2; return 1; }
+  # llama-server do Homebrew: decode 35 tok/s contra 30 do build local, no mesmo teste (TUNING.md § Visão)
+  nohup "$LCPP_FLINT_BIN" -m "$LCPP_VISAO" --mmproj "$LCPP_VISAO_MMPROJ" \
+    --host 127.0.0.1 --port "$LCPP_PORT" \
+    -c 65536 -np 1 -ngl 99 -fa on \
+    --cache-type-k q8_0 --cache-type-v q8_0 \
+    --jinja --alias visao \
+    > "$LCPP_LOG" 2>&1 &
+  disown
+}
+
 _start_mlx() {
   # NOTE: mlx_lm.server /v1/models returns 200 immediately (lazy load);
   # model loads on first /v1/chat/completions call (~6-7s).
@@ -144,6 +162,7 @@ Models (sobe backend + abre opencode com modelo selecionado):
   gemma4-lcpp   llama.cpp Metal, porta $LCPP_PORT
   qwen36-lcpp   llama.cpp Metal, porta $LCPP_PORT
   flint         llama.cpp Metal (Homebrew), porta $LCPP_PORT — Flint UD-IQ3_XXS, ctx 64K
+  visao         llama.cpp Metal (Homebrew), porta $LCPP_PORT — Gemma 4 E4B + mmproj (aceita imagem), ctx 64K
 
 Utilities:
   off           mata backends nas portas $LCPP_PORT + $MLX_PORT (não abre opencode)
@@ -186,6 +205,7 @@ cmd_run() {
     gemma4-lcpp) backend=lcpp; port=$LCPP_PORT; starter=_start_lcpp_gemma4;  log_path="$LCPP_LOG"; model_id="glaurung/gemma4" ;;
     qwen36-lcpp) backend=lcpp; port=$LCPP_PORT; starter=_start_lcpp_qwen36;  log_path="$LCPP_LOG"; model_id="glaurung/qwen36" ;;
     flint)       backend=lcpp; port=$LCPP_PORT; starter=_start_lcpp_flint;   log_path="$LCPP_LOG"; model_id="glaurung/flint" ;;
+    visao)       backend=lcpp; port=$LCPP_PORT; starter=_start_lcpp_visao;   log_path="$LCPP_LOG"; model_id="glaurung/visao" ;;
     *) echo "[gla] internal: cmd_run com choice inválido: $choice" >&2; return 1 ;;
   esac
 
@@ -221,7 +241,7 @@ cmd_run() {
 
 cmd="${1:-}"
 case "$cmd" in
-  gemma4|qwen36|gemma4-lcpp|qwen36-lcpp|flint)
+  gemma4|qwen36|gemma4-lcpp|qwen36-lcpp|flint|visao)
     cmd_run "$cmd"
     ;;
   off)

@@ -316,6 +316,32 @@ GGUF está no SSD interno e o swap (`sysctl vm.swapusage`).
 
 ---
 
+## Visão — Gemma 4 E4B + mmproj (`gla visao`) — 2026-11-14
+
+Objetivo: um modelo que aceite imagem no Mac, para quando o Ancalagon estiver desligado (lá, o modelo de imagem
+é o `gemma4` com `--mmproj`, `benchmarks/TUNING.md` §21). Pesos copiados do IronWolf para o SSD interno
+(`~/LLM-Models/`, checksums conferidos), como o Flint: do IronWolf (USB) o macOS repagina os pesos quando
+falta RAM.
+
+Medido com `llama-server` na `:1235`, `-c 65536 -fa on`, KV `q8_0`, `cache_prompt: false`, prompt de 7,5K
+tokens, 3 rodadas:
+
+| Modelo | Build | Prefill | Decode | RSS |
+|---|---|---|---|---|
+| Qwen3.5 9B Q4_K_M + mmproj | `~/git/llama.cpp` (b8995) | 381 – 386 tok/s | 30,2 – 30,9 tok/s | 7,9 GB |
+| Qwen3.5 9B Q4_K_M + mmproj | Homebrew (b12110) | 392 – 397 tok/s | 35,3 – 35,4 tok/s | — |
+| **Gemma 4 E4B Q8_0 + mmproj** | Homebrew (b12110) | **1029 – 1119 tok/s** | 33,5 – 35,3 tok/s | 8,0 GB |
+
+Dois testes de imagem, iguais aos do Ancalagon: (1) painel gerado com título, tabela, linha de erro e um
+círculo laranja, cinco perguntas; (2) print de terminal com 28 linhas em Menlo 15 px, erro com arquivo e
+linha, e um aviso com o tamanho de um chunk. Os dois modelos acertaram tudo nos dois testes, e o Gemma 4
+26B do Ancalagon também.
+
+**Escolhido o Gemma 4 E4B.** Mesmo acerto, e prefill 2,8x maior. No opencode o prompt de sistema tem 17K a
+22K tokens: são ~20 s no E4B contra ~55 s no Qwen3.5 só para ler o prompt, no primeiro pedido de cada sessão.
+O Qwen3.5 lê prompt devagar no Metal nos dois builds; o build não explica a diferença. O preset usa o
+`llama-server` do Homebrew (decode 35 contra 30 tok/s do build local no Qwen3.5).
+
 ## MLX — comparação empírica
 
 MLX é o framework próprio da Apple para Apple Silicon. Comparações diretas executadas no mesmo hardware, mesmo prompt ("Explique entropia em 200 tokens"), método wall-clock com `max_tokens=500` (TTFT diluído):

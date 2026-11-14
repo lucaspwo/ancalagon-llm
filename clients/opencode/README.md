@@ -280,6 +280,28 @@ Ficam de fora: o `cc-status` do iTerm2 (é um utilitário do iTerm feito para os
 `specstory-sync` do `SessionStart` (o alias `so`, que é `specstory run opencode`, já grava a sessão); e os MCPs
 do Claude Code, porque cada um soma as descrições das ferramentas em todo request.
 
+## Imagens no opencode
+
+Só dois modelos aceitam imagem: `ancalagon/gemma4` (Gemma 4 26B com `--mmproj`, encoder de visão na CPU) e
+`glaurung/visao` (Gemma 4 E4B, `gla visao`). No `opencode.json` todos os modelos têm `modalities` e
+`attachment`: `["text", "image"]` nesses dois, `["text"]` nos demais (backup da config anterior:
+`opencode.json.bak-pre-modalities-20261114`).
+
+Por que isso importa: em 11/11/2026 uma imagem mandada ao `flint` travou a sessão. O `llama-server`
+recusava cada pedido com `500: image input is not supported`, o gateway escondia o erro num 200 (corrigido
+em `homelab/compose/llm-gateway`) e o opencode repetia sem parar. Como a imagem fica no histórico, a sessão
+inteira deixava de funcionar. Testado em 2026-11-14:
+
+| Caso | Resultado |
+|---|---|
+| Imagem para `ancalagon/gemma4` | Leu certo o print de terminal, em 15 s |
+| Imagem para `ancalagon/flint` | O opencode troca a imagem por um aviso em texto ("this model does not support image input"); nenhum erro no servidor |
+| Sessão com imagem continuada no `flint` | Continua; a imagem vira o mesmo aviso no histórico |
+
+Na troca entre `gemma4` e `flint` o gateway troca o preset no Ancalagon, e o primeiro pedido leva ~60 s a
+mais. Para a imagem ser útil depois da troca, peça ao modelo de visão que escreva no texto o que importa
+dela: o modelo só de texto não vê a imagem.
+
 ## Skills do Claude Code no opencode: `make sync-opencode-skills`
 
 O opencode já lê sozinho `~/.claude/skills/` e `~/.agents/skills/` (as suas, as AWS e as da Anthropic). O
