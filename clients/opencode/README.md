@@ -230,19 +230,55 @@ request mostra `Instructions from: …/clients/opencode/AGENTS.md`), no `~/.conf
 Isto **soma** com o `AGENTS.md` de cada projeto (não substitui). Para um projeto só, copie o arquivo para a
 raiz dele. Remeça com `benchmarks/agentic/matrix.sh <preset> <tag>` ao mexer nas regras.
 
-## Memória geral do Claude Code no opencode
+## Integração com o Claude Code: regras, memória, permissões e sons
 
-Desde 2026-11-14 o `~/.config/opencode/opencode.json` do Mac tem
-`"instructions": ["/Users/lucas/.claude/projects/-Users-lucas/memory/MEMORY.md"]`. Esse arquivo é o índice da
-memória geral do Claude Code, que vale em qualquer pasta (backup da config anterior:
-`opencode.json.bak-pre-memory-20261114`). Ele custa ~12,7K caracteres (~3,5K tokens) por request. A segunda
-entrada da lista, [`MEMORIA.md`](MEMORIA.md), diz em que pasta ficam as notas citadas no índice e proíbe
-escrever nela. Sem esse arquivo, o `flint` achou a nota pedida só depois de um glob em todo o `~/.claude`
-(32 s). Com ele, leu o caminho direto (17 s). Testado em 2026-11-14 pelo gateway local. A memória de cada projeto
-(`~/.claude/projects/<pasta>/memory/`) não entra, porque o `instructions` não varia por diretório. Os modelos
-locais só **leem** a memória: quem escreve nela é o Claude Code. Para acrescentar o pré-prompt acima, ponha o
-caminho dele na mesma lista. A config resolvida aparece em `opencode debug config`. Depois de mudar, rode
-`opencode service stop`.
+Configurado e testado com o `ancalagon/flint` em 2026-11-14, pelo gateway local. Backups da config anterior em
+`~/.config/opencode/opencode.json.bak-pre-memory-20261114` e `opencode.json.bak-pre-claude-rules-20261114`.
+Depois de mudar qualquer coisa abaixo, rode `opencode service stop`. A config resolvida aparece em
+`opencode debug config`.
+
+**`instructions`** (vale em qualquer pasta), nesta ordem:
+
+| Arquivo | Para quê |
+|---|---|
+| `~/.claude/CLAUDE.md` | Regras globais (rigor, protocolo de confiança, nunca `--no-verify`). ⚠️ O opencode 2.3.0 **não** o lê sozinho: sem esta entrada, o `flint` respondia "não tenho" ao ser perguntado pelo protocolo de confiança. |
+| [`PT-BR.md`](PT-BR.md) | Idioma. No Claude Code ele vem do `language` do `settings.json`, que o opencode não lê. |
+| `~/.claude/projects/-Users-lucas/memory/MEMORY.md` | Índice da memória geral do Claude Code. |
+| [`MEMORIA.md`](MEMORIA.md) | Em que pasta ficam as notas do índice, e que elas são só leitura. Sem ele, o `flint` achou a nota pedida só depois de um glob em todo o `~/.claude` (32 s). Com ele, leu o caminho direto (17 s). |
+
+O `AGENTS.md` do projeto continua entrando sozinho. O `CLAUDE.md` do projeto **não** entra quando existe um
+`AGENTS.md`.
+
+**Custo:** o prompt de sistema medido (capturando o request com um servidor falso) tem ~68K caracteres numa
+pasta sem memória de projeto e ~85K no repo do site, ou ~17K a ~22K tokens. A maior parte é a lista de skills.
+Cabe no `flint` (131K) e no `coder`/`gemma4` (98K). No `qwen36`/`qwen38` (40K) sobra pouco para trabalhar. O
+primeiro pedido de uma sessão no repo do site levou 84 s.
+
+**`permission`** (bash): tudo liberado, exceto `git push*` e `git * push*` (este pega `git -C . push`, que
+escapava do primeiro), `rm -rf`, `git reset --hard`, `git clean`, `git stash` e `git checkout --`, que
+**perguntam**, e `*--no-verify*`, que é **negado**. O opencode confere cada parte de um comando composto
+(`cd . && git push` também pergunta). Na TUI, "perguntar" abre a confirmação; no `opencode run`, é recusado
+sozinho. Sem isto, o opencode rodava qualquer comando sem pedir, inclusive um push no repo do site, onde push
+publica.
+
+**Plugins** (`~/.config/opencode/plugins/`, symlinks para [`plugins/`](plugins/)). ⚠️ A 2.x só aceita o formato
+v2 (`export default { id, setup(ctx) }`,
+[guia de migração](https://opencode.ai/v2/docs/build/plugins/migrate-v1)). Um plugin v1 é recusado com
+"Plugin must export a default definition with an id and an effect or setup function".
+
+- [`claude-project-memory.ts`](plugins/claude-project-memory.ts): acrescenta ao prompt de sistema o
+  `MEMORY.md` da memória **do projeto atual**, que o `instructions` não consegue apontar, porque o caminho
+  depende da pasta. Testado: no repo do site o `flint` respondeu a data de produção, que só está nessa memória.
+  Em pasta sem memória, não acrescenta nada.
+- [`peon-ping-v2.ts`](plugins/peon-ping-v2.ts): sons do peon-ping. O adaptador oficial do Homebrew é v1 e não
+  carrega. Testado pelo log do `peon.sh` (`PEON_DEBUG=1`): `UserPromptSubmit`, `PermissionRequest` e `Stop`
+  chegam. O `session.created` (som de início) não chegou no `opencode run`, e não foi conferido na TUI. Sem
+  `detached: true` no `spawn`, o `Stop` morria antes de rodar. `PEON_OC_DEBUG=<arquivo>` grava os eventos que o
+  plugin recebe.
+
+Ficam de fora: o `cc-status` do iTerm2 (é um utilitário do iTerm feito para os hooks do Claude Code); o
+`specstory-sync` do `SessionStart` (o alias `so`, que é `specstory run opencode`, já grava a sessão); e os MCPs
+do Claude Code, porque cada um soma as descrições das ferramentas em todo request.
 
 ## Skills do Claude Code no opencode: `make sync-opencode-skills`
 
