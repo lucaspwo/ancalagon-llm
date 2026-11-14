@@ -64,13 +64,14 @@ Um terceiro componente, `skills/delegando-ancalagon/`, é uma skill do Claude Co
 - `scripts/setup-system.sh:31` — habilita `nvidia-suspend/resume/hibernate.service` só se existirem (pré-requisito do `lmswitch sleep` no driver antigo; a série 615 não os traz mais — o suspend é interno ao driver com `PreserveVideoMemoryAllocations=1`. Até 2026-11-02 a ausência abortava o script inteiro)
 - `scripts/setup-system.sh:50` — instala `systemd/99-wol.yaml` em `/etc/netplan/` + `netplan apply`
 - `scripts/setup-system.sh:75` — instala `gpu-guard` em `~/.local/bin/`, a unit em `~/.config/systemd/user/` e faz `enable --now`
-- `clients/glaurung-llm/gla:21` — `_pids_on_port()` / `:25` `_kill_port()` — descoberta e kill de processo por porta TCP via `lsof`
-- `clients/glaurung-llm/gla:52` — `_mutex()` — garante que as portas `1235` (llama.cpp) e `1236` (MLX) estão livres antes de subir um novo backend
-- `clients/glaurung-llm/gla:61` — `_start_lcpp_qwen36()` / `:73` `_start_lcpp_gemma4()` — sobem `llama-server` local com as flags tuned (KV q8/q8, `--no-mmap --jinja`)
-- `clients/glaurung-llm/gla:85` — `_start_lcpp_flint()` — Flint UD-IQ3_XXS pelo `llama-server` do **Homebrew** (o `~/git/llama.cpp` é antigo demais para a arquitetura `flint`), mmap ligado, ctx 64K
-- `clients/glaurung-llm/gla:99` — `_start_mlx()` — sobe `mlx_lm.server` (lazy load — só carrega modelo na 1ª chamada de `/v1/chat/completions`)
-- `clients/glaurung-llm/gla:122` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
-- `clients/glaurung-llm/gla:179` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode`
+- `clients/glaurung-llm/gla:25` — `_pids_on_port()` / `:29` `_kill_port()` — descoberta e kill de processo por porta TCP via `lsof`
+- `clients/glaurung-llm/gla:56` — `_mutex()` — garante que as portas `1235` (llama.cpp) e `1236` (MLX) estão livres antes de subir um novo backend
+- `clients/glaurung-llm/gla:65` — `_start_lcpp_qwen36()` / `:77` `_start_lcpp_gemma4()` — sobem `llama-server` local com as flags tuned (KV q8/q8, `--no-mmap --jinja`)
+- `clients/glaurung-llm/gla:89` — `_start_lcpp_flint()` — Flint UD-IQ3_XXS pelo `llama-server` do **Homebrew** (o `~/git/llama.cpp` é antigo demais para a arquitetura `flint`), mmap ligado, ctx 64K
+- `clients/glaurung-llm/gla:103` — `_start_lcpp_visao()` — Gemma 4 E4B + mmproj (visão) pelo `llama-server` do Homebrew
+- `clients/glaurung-llm/gla:117` — `_start_mlx()` — sobe `mlx_lm.server` (lazy load — só carrega modelo na 1ª chamada de `/v1/chat/completions`)
+- `clients/glaurung-llm/gla:140` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
+- `clients/glaurung-llm/gla:198` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode`
 - `skills/delegando-ancalagon/anc-delegate:36` — `active_service()` — SSH remoto, descobre qual `llama-*.service` está ativo no Ancalagon
 - `skills/delegando-ancalagon/anc-delegate:45` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
 - `skills/delegando-ancalagon/anc-delegate:59` — `wake_and_wait()` — manda `wakeonlan` e faz poll de SSH até `BOOT_TIMEOUT` (120s)
