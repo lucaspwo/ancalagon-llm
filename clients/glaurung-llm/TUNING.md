@@ -271,6 +271,42 @@ que o Ancalagon, mesma taxa de acerto.
 - Prefill ~4-5× mais lento que o Ancalagon (~2.900 tok/s): o 1º turno do opencode (prompt de sistema + tools)
   custa ~15-20 s; os seguintes reaproveitam o cache do prompt.
 
+### Flint × Qwen3.6-35B-A3B no Mac (2026-11-13)
+
+Pesquisa de modelos recentes (pesos abertos, MoE, ≤15 GB em ~3 bits): pelos números dos próprios fabricantes,
+o único rival próximo do Flint (SWE-bench Verified 74,2, Terminal-Bench 2.1 54,9) é o **Qwen3.6-35B-A3B** (73,4 /
+44-51). Gemma 4 26B-A4B (57,4 / 37,2), North Mini Code 1.0 (67,6 / 36,0), Laguna XS 2.1 (70,9 / 37,5),
+Nemotron-3.5-Lightning (51,6 / 24,6) e Mellum2.1 12B (47,0) ficam bem atrás; os densos Qwen3.8 27B e Muse
+Glimmer 30B pontuam mais, mas geram a ~12-13 tok/s aqui.
+
+Teste com o mesmo tamanho e quant: `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` `UD-IQ3_XXS` (14,1 GB, em
+`~/LLM-Models/qwen3.6-35b-a3b-GGUF/`) × Flint `UD-IQ3_XXS` (14,5 GB). Ctx 64K, KV q8_0, mmap, navegador aberto,
+**cada um com o sampling recomendado pelo fabricante** nos flags do servidor (Flint: `--temp 1.0 --top-p 0.95
+--top-k 20 --min-p 0`; Qwen, "thinking para código": `--temp 0.6 --top-p 0.95 --top-k 20 --min-p 0`).
+
+| | prefill 7-8K | prefill 20-22K | gen (1K tokens) |
+|---|---|---|---|
+| Flint | 638 tok/s | 512 | ~49 tok/s |
+| Qwen3.6 sem MTP | 692 | 599 | ~56 |
+| Qwen3.6 com MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) | 659 | 559 | **~76** (aceitação ~80%) |
+
+O mesmo texto vira ~14% mais tokens no Qwen, então em tempo de parede o prefill empata.
+
+| Tarefa (COND=`com`) | Flint r1 (sampling padrão) | Flint r2 | Qwen3.6+MTP |
+|---|---|---|---|
+| hard | ✅ 253 s | ✅ 257 s | ✅ 99 s |
+| bugfix | ✅ 352 s | ✅ 280 s | ✅ 156 s, 13 testes de regressão |
+| refactor | ✅ 484 s | ✅ 537 s | r2 ❌ **erro silencioso**: visíveis OK, 3 goldens falham (`200.020` em vez de `200.02`, frete `0` em vez de `0.00`) · r3 ❌ criou `formatos.py` mas **não refatorou** o `relatorio.py` (6 cálculos duplicados) · r4 ✅ 191 s |
+
+**Decisão: o Flint continua como preset do Mac.** O Qwen3.6+MTP é 2-2,5× mais rápido em tempo de parede, mas
+acertou o refactor em 1 de 3 tentativas, e as duas falhas passam pelos testes visíveis. O Flint fez 6/6 nas duas
+rodadas. n pequeno: o Qwen pode servir para tarefas curtas e bem cobertas por testes, mas não está no `gla`.
+
+**Achado sobre sampling:** o opencode (2.3.0) não manda `temperature`/`top_p`/`top_k` no request (conferido
+com um servidor falso que registra o corpo), então vale o padrão do `llama-server` (temp 0.8, top-k 40,
+min-p 0.05). O `gla flint` e o `llama-flint.service` do Ancalagon não passam o sampling recomendado pela
+Recursive. Nas 3 tarefas o Flint acertou igual com os dois samplings (r1 × r2); não mudei os presets.
+
 ### Threshold de regressão (Flint)
 
 Se `gen < 40 tok/s` em prompt curto ou `prefill < 450 tok/s` num prompt de ~7K: regressão. Checar antes se o
