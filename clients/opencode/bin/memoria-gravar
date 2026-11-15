@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""memoria-gravar — grava, atualiza ou apaga uma nota da memória do Claude Code no formato dele.
+
+Feito para os modelos locais (opencode + flint/coder/gemma4): eles decidem o conteúdo, o script cuida
+do caminho, do frontmatter e da linha no MEMORY.md. Motivo (teste de 2026-11-15): pedindo só "crie a
+pasta e grave", o flint copiou errado o caminho da pasta em 2 de 3 tentativas e passou 400 s procurando.
+
+Pasta: ~/.claude/projects/<diretório atual codificado>/memory, com a mesma regra do Claude Code (todo
+caractere que não é letra ou dígito vira "-"). No $HOME, ou com --geral, usa a memória geral.
+
+Uso:
+  memoria-gravar --tipo project --nome build-porta --descricao "porta do build" \
+      [--why "motivo"] [--how "como aplicar"] [--titulo "Título"] [--geral] "o fato"
+  memoria-gravar --apagar build-porta [--geral]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+TIPOS = ("user", "feedback", "project", "reference")
+COM_MOTIVO = ("feedback", "project")  # o formato pede **Why:** e **How to apply:** nesses dois
+NAO_INFORMADO = "não informado"
+SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+PROJETOS = Path.home() / ".claude" / "projects"
+
+
+def codificar(caminho: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "-", caminho)
+
+
+def pasta_memoria(geral: bool) -> Path:
+    alvo = str(Path.home()) if geral else os.getcwd()
+    return PROJETOS / codificar(alvo) / "memory"
+
+
+def escrever_atomico(caminho: Path, texto: str) -> None:
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=caminho.parent, delete=False, encoding="utf-8") as tmp:
+        tmp.write(texto)
+    os.replace(tmp.name, caminho)
+
+
+def linhas_indice(indice: Path) -> list[str]:
+    return indice.read_text(encoding="utf-8").splitlines() if indice.exists() else []
+
+
+def gravar_indice(indice: Path, linhas: list[str]) -> None:
+    escrever_atomico(indice, "\n".join(linhas).rstrip("\n") + "\n" if linhas else "")
+
+
+def gravar(args: argparse.Namespace) -> int:
+    pasta = pasta_memoria(args.geral)
+    nota = pasta / f"{args.nome}.md"
+    existia = nota.exists()
+
+    corpo = args.fato.strip()
+    if args.tipo in COM_MOTIVO:
+        corpo += f"\n\n**Why:** {(args.why or NAO_INFORMADO).strip()}"
+        corpo += f"\n**How to apply:** {(args.how or NAO_INFORMADO).strip()}"
+    texto = (
+        "---\n"
+        f"name: {args.nome}\n"
+        f"description: {args.descricao.strip()}\n"
+        "metadata:\n"
+        f"  type: {args.tipo}\n"
+        "---\n\n"
+        f"{corpo}\n"
+    )
+    escrever_atomico(nota, texto)
+
+    indice = pasta / "MEMORY.md"
+    titulo = (args.titulo or args.descricao).strip()
+    nova = f"- [{titulo}]({nota.name}) — {args.descricao.strip()}"
+    linhas = [l for l in linhas_indice(indice) if f"]({nota.name})" not in l]
+    linhas.append(nova)
+    gravar_indice(indice, linhas)
+
+    print(f"{'atualizada' if existia else 'criada'}: {nota}")
+    print(f"índice: {indice}")
+    return 0
+
+
+def apagar(args: argparse.Namespace) -> int:
+    pasta = pasta_memoria(args.geral)
+    nota = pasta / f"{args.apagar}.md"
+    if not nota.exists():
+        print(f"ERRO: {nota} não existe; nada apagado", file=sys.stderr)
+        return 1
+    nota.unlink()
+    indice = pasta / "MEMORY.md"
+    gravar_indice(indice, [l for l in linhas_indice(indice) if f"]({nota.name})" not in l])
+    print(f"apagada: {nota} (e a linha dela em {indice})")
+    return 0
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(prog="memoria-gravar", description=__doc__.split("\n\n")[0])
+    p.add_argument("--tipo", choices=TIPOS)
+    p.add_argument("--nome", help="slug em kebab-case; vira <nome>.md")
+    p.add_argument("--descricao", help="uma linha: é por ela que se decide se a nota é relevante")
+    p.add_argument("--why", help=f"motivo (feedback/project); sem ele, fica '{NAO_INFORMADO}'")
+    p.add_argument("--how", help=f"como aplicar (feedback/project); sem ele, fica '{NAO_INFORMADO}'")
+    p.add_argument("--titulo", help="título da linha no MEMORY.md (padrão: a descrição)")
+    p.add_argument("--geral", action="store_true", help="memória geral, não a do projeto atual")
+    p.add_argument("--apagar", metavar="NOME", help="apaga a nota <NOME>.md e a linha dela no índice")
+    p.add_argument("fato", nargs="?", help="o fato, em texto")
+    args = p.parse_args()
+
+    if args.apagar:
+        if not SLUG.match(args.apagar):
+            p.error(f"--apagar: {args.apagar!r} não é kebab-case")
+        return apagar(args)
+
+    faltando = [n for n in ("tipo", "nome", "descricao", "fato") if not getattr(args, n)]
+    if faltando:
+        p.error(f"faltando: {', '.join(faltando)}")
+    if not SLUG.match(args.nome):
+        p.error(f"--nome: {args.nome!r} não é kebab-case (ex.: build-porta-4321)")
+    if "\n" in args.descricao:
+        p.error("--descricao: uma linha só")
+    return gravar(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,6 +13,15 @@
           "limit": {
             "context": 98304,
             "output": 32768
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "qwen36": {
@@ -20,6 +29,15 @@
           "limit": {
             "context": 40960,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "qwen38": {
@@ -27,13 +45,32 @@
           "limit": {
             "context": 40960,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "gemma4": {
-          "name": "Gemma4-Anc",
+          "name": "Gemma4-Anc (visão)",
           "limit": {
             "context": 98304,
             "output": 32768
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "flint": {
@@ -41,6 +78,15 @@
           "limit": {
             "context": 131072,
             "output": 32768
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         }
       }
@@ -57,6 +103,15 @@
           "limit": {
             "context": 49152,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "gemma4": {
@@ -64,6 +119,15 @@
           "limit": {
             "context": 81920,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "flint": {
@@ -71,6 +135,32 @@
           "limit": {
             "context": 65536,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "visao": {
+          "name": "Gemma4-E4B-Visão-Mac",
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
           }
         }
       }
@@ -87,6 +177,15 @@
           "limit": {
             "context": 49152,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit": {
@@ -94,9 +193,38 @@
           "limit": {
             "context": 81920,
             "output": 16384
+          },
+          "attachment": false,
+          "modalities": {
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         }
       }
+    }
+  },
+  "instructions": [
+    "/Users/lucas/.claude/CLAUDE.md",
+    "/Users/lucas/git/apps_mac/ancalagon-llm/clients/opencode/PT-BR.md",
+    "/Users/lucas/.claude/projects/-Users-lucas/memory/MEMORY.md",
+    "/Users/lucas/git/apps_mac/ancalagon-llm/clients/opencode/MEMORIA.md"
+  ],
+  "permission": {
+    "bash": {
+      "*": "allow",
+      "git push*": "ask",
+      "git * push*": "ask",
+      "rm -rf*": "ask",
+      "rm -fr*": "ask",
+      "git reset --hard*": "ask",
+      "git clean*": "ask",
+      "git stash*": "ask",
+      "git checkout --*": "ask",
+      "*--no-verify*": "deny"
     }
   }
 }

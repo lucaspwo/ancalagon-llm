@@ -55,6 +55,10 @@ diferentes ficam trocando de preset entre si.
 
 Uso quando o Scatha/gateway estiver fora do ar, ou para bypassar o gateway de propósito.
 
+É a config em uso (regras, memória, permissões, `modalities`, todos os modelos) sem o `model`, sem o MCP e
+com o Ancalagon direto na `:1234` no lugar do gateway. Gerado por `make sync-opencode-template`: rode depois
+de mudar o `~/.config/opencode/opencode.json`, senão um `cp` deste arquivo apaga o que foi configurado.
+
 > **Nota sobre o IP:** o `baseURL` do arquivo versionado usa `100.64.0.10` como placeholder (convenção do repo para artefatos públicos). O IP real do Ancalagon-Ubuntu na Tailscale é diferente — substitua ao instalar.
 >
 > **Não use symlink direto** — o placeholder iria junto. Copie e edite.
@@ -244,7 +248,7 @@ Depois de mudar qualquer coisa abaixo, rode `opencode service stop`. A config re
 | `~/.claude/CLAUDE.md` | Regras globais (rigor, protocolo de confiança, nunca `--no-verify`). ⚠️ O opencode 2.3.0 **não** o lê sozinho: sem esta entrada, o `flint` respondia "não tenho" ao ser perguntado pelo protocolo de confiança. |
 | [`PT-BR.md`](PT-BR.md) | Idioma. No Claude Code ele vem do `language` do `settings.json`, que o opencode não lê. |
 | `~/.claude/projects/-Users-lucas/memory/MEMORY.md` | Índice da memória geral do Claude Code. |
-| [`MEMORIA.md`](MEMORIA.md) | Em que pasta ficam as notas do índice, e que elas são só leitura. Sem ele, o `flint` achou a nota pedida só depois de um glob em todo o `~/.claude` (32 s). Com ele, leu o caminho direto (17 s). |
+| [`MEMORIA.md`](MEMORIA.md) | Em que pasta ficam as notas do índice, e que gravar/atualizar/apagar é com o `memoria-gravar` (com as regras do que gravar: não duplicar, não inventar o motivo). A memória é compartilhada: o opencode lê e escreve, como o Claude Code (desde 2026-11-15). Sem ele, o `flint` achou a nota pedida só depois de um glob em todo o `~/.claude` (32 s). Com ele, leu o caminho direto (17 s). |
 
 O `AGENTS.md` do projeto continua entrando sozinho. O `CLAUDE.md` do projeto **não** entra quando existe um
 `AGENTS.md`.
@@ -269,7 +273,18 @@ v2 (`export default { id, setup(ctx) }`,
 - [`claude-project-memory.ts`](plugins/claude-project-memory.ts): acrescenta ao prompt de sistema o
   `MEMORY.md` da memória **do projeto atual**, que o `instructions` não consegue apontar, porque o caminho
   depende da pasta. Testado: no repo do site o `flint` respondeu a data de produção, que só está nessa memória.
-  Em pasta sem memória, não acrescenta nada.
+  Em pasta sem memória, diz que ainda não há notas e que o `memoria-gravar` cria a pasta.
+
+**Gravar memória: [`bin/memoria-gravar`](bin/memoria-gravar)** (`make install-memoria` põe em `~/.local/bin`).
+O modelo decide o conteúdo; o comando acha a pasta pelo diretório atual, escreve o frontmatter e mantém o
+`MEMORY.md` com uma linha por nota (mesmo `--nome` = atualiza; `--apagar` remove nota e linha). Medido em
+2026-11-15 com o `flint`, numa pasta sem memória:
+
+| Instrução | Resultado |
+|---|---|
+| "grave no formato X" (só o `MEMORIA.md`) | 400 s procurando a pasta pelo `~/.claude`, nada gravado |
+| idem + `mkdir -p <pasta>` explícito no plugin | 1 acerto (260 s, mas inventou o **Why**) e 1 falha: copiou o caminho errado e criou a pasta no lugar errado |
+| `memoria-gravar` | 28–48 s, formato certo nas 3 rodadas. Depois de 2 ajustes no `MEMORIA.md`: não copiar o exemplo e pôr no `--why` só o motivo dito |
 - [`peon-ping-v2.ts`](plugins/peon-ping-v2.ts): sons do peon-ping. O adaptador oficial do Homebrew é v1 e não
   carrega. Testado pelo log do `peon.sh` (`PEON_DEBUG=1`): `UserPromptSubmit`, `PermissionRequest` e `Stop`
   chegam. O `session.created` (som de início) não chegou no `opencode run`, e não foi conferido na TUI. Sem

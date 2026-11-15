@@ -5,7 +5,7 @@ WOL_MAC ?= 10:7C:61:45:D8:38
 WOL_ROUTER ?= lucaspwo@192.168.1.2
 WOL_IFACE ?= br0
 
-.PHONY: install install-system install-gla install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills check-presets wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
+.PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
 
 install:
 	@bash scripts/install.sh
@@ -22,6 +22,12 @@ install-gla:
 	@ln -sf $(CURDIR)/clients/glaurung-llm/gla $(HOME)/.local/bin/gla
 	@echo "installed: $(HOME)/.local/bin/gla -> $(CURDIR)/clients/glaurung-llm/gla"
 	@command -v gla >/dev/null && echo "gla in PATH" || echo "WARN: ~/.local/bin not in PATH; add 'export PATH=\$$HOME/.local/bin:\$$PATH' to ~/.zshrc"
+
+install-memoria:
+	@mkdir -p $(HOME)/.local/bin
+	@chmod +x $(CURDIR)/clients/opencode/bin/memoria-gravar
+	@ln -sf $(CURDIR)/clients/opencode/bin/memoria-gravar $(HOME)/.local/bin/memoria-gravar
+	@echo "installed: $(HOME)/.local/bin/memoria-gravar -> $(CURDIR)/clients/opencode/bin/memoria-gravar"
 
 install-skill:
 	@mkdir -p $(HOME)/.claude/skills
@@ -46,6 +52,13 @@ sync-opencode-skills:
 
 check-presets:
 	@bash scripts/check-presets.sh
+
+# Regenera o template versionado a partir do opencode.json em uso: tira o model (o gla o reescreve), o MCP
+# (perfil AWS pessoal) e troca o baseURL do gateway local pelo do Ancalagon direto (fallback, com placeholder).
+sync-opencode-template:
+	@jq --indent 2 'del(.mcp, .model) | .provider.ancalagon.options.baseURL = "http://100.64.0.10:1234/v1"' \
+		$(HOME)/.config/opencode/opencode.json > clients/opencode/opencode.json
+	@git diff --stat -- clients/opencode/opencode.json
 
 wake:
 	@if ssh -o BatchMode=yes -o ConnectTimeout=5 $(WOL_ROUTER) 'ether-wake -i $(WOL_IFACE) $(WOL_MAC)'; then \
