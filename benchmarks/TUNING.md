@@ -983,3 +983,10 @@ Medido direto na `:1234`, `cache_prompt: false`, 3 rodadas de um prompt de 7492 
   estável.
 - O Gemma 4 pensa antes de responder (`reasoning_content`). Com `max_tokens: 400` a resposta à imagem saiu
   vazia, porque o raciocínio consumiu o orçamento. Com 1500, veio completa.
+- **Sampling (mesmo dia):** o opencode 2.3.0 não manda `temperature`/`top_p`/`top_k`, então valia o padrão do
+  `llama-server` (0,8 / 0,95 / 40). O preset passou a usar o do cartão do Gemma 4 (`--temp 1.0 --top-p 0.95
+  --top-k 64`, "em todos os casos de uso"); o `min_p` ficou no padrão (0,05), que o cartão não cita. Testes
+  de imagem repetidos sem fixar a temperatura: painel certo nas 2 rodadas; print de terminal certo nas 3
+  rodadas com `max_tokens: 6000`, entre 6,9 e 24,6 s. O raciocínio variou de 1,5K a 6K caracteres, e com
+  `max_tokens: 1500` uma rodada acabou sem resposta (`finish: length`). No opencode o limite de saída do
+  `gemma4` é 32K, então isso não aparece lá.

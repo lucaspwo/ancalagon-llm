@@ -13,7 +13,8 @@ Environment=PATH=/usr/local/cuda/bin:/usr/local/bin:/usr/bin:/bin
 # --mmproj: aceita imagem. --no-mmproj-offload deixa o encoder de visão na CPU: na GPU ele tomava a
 # folga do -ub 2048 e um prompt de 7,5K tokens deu CUDA out of memory. Na CPU o texto fica igual e a
 # imagem leva ~17 s em vez de ~6 s. TUNING.md §21.
-ExecStart=/home/lucas/git/llama.cpp/build/bin/llama-server -m /home/lucas/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-Q4_K_M.gguf --mmproj /home/lucas/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-it-GGUF/mmproj-gemma-4-26B-A4B-it-BF16.gguf --no-mmproj-offload --host 0.0.0.0 --port 1234 -c 98304 -ngl 99 -fa 1 -ctk q4_0 -ctv q4_0 -t 6 --n-cpu-moe 8 -ub 2048 -b 2048 --jinja
+# Sampling do cartão do Gemma 4 (temp 1.0, top-p 0.95, top-k 64): o opencode não manda esses campos.
+ExecStart=/home/lucas/git/llama.cpp/build/bin/llama-server -m /home/lucas/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-Q4_K_M.gguf --mmproj /home/lucas/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-it-GGUF/mmproj-gemma-4-26B-A4B-it-BF16.gguf --no-mmproj-offload --host 0.0.0.0 --port 1234 -c 98304 -ngl 99 -fa 1 -ctk q4_0 -ctv q4_0 -t 6 --n-cpu-moe 8 -ub 2048 -b 2048 --temp 1.0 --top-p 0.95 --top-k 64 --jinja
 Restart=on-failure
 RestartSec=3
 KillMode=mixed

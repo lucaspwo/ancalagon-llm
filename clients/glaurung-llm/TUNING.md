@@ -342,6 +342,9 @@ linha, e um aviso com o tamanho de um chunk. Os dois modelos acertaram tudo nos 
 O Qwen3.5 lê prompt devagar no Metal nos dois builds; o build não explica a diferença. O preset usa o
 `llama-server` do Homebrew (decode 35 contra 30 tok/s do build local no Qwen3.5).
 
+Sampling do cartão do Gemma 4 no servidor (`--temp 1.0 --top-p 0.95 --top-k 64`), porque o opencode não manda
+esses campos. Com ele, os dois testes de imagem saíram certos nas 2 rodadas de cada.
+
 ## MLX — comparação empírica
 
 MLX é o framework próprio da Apple para Apple Silicon. Comparações diretas executadas no mesmo hardware, mesmo prompt ("Explique entropia em 200 tokens"), método wall-clock com `max_tokens=500` (TTFT diluído):

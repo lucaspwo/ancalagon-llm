@@ -104,12 +104,12 @@ _start_lcpp_visao() {
   [ -x "$LCPP_FLINT_BIN" ] || { echo "[gla] llama-server não encontrado em $LCPP_FLINT_BIN (brew install llama.cpp)" >&2; return 1; }
   [ -f "$LCPP_VISAO" ] || { echo "[gla] modelo de visão não encontrado em $LCPP_VISAO" >&2; return 1; }
   [ -f "$LCPP_VISAO_MMPROJ" ] || { echo "[gla] mmproj de visão não encontrado em $LCPP_VISAO_MMPROJ" >&2; return 1; }
-  # llama-server do Homebrew: decode 35 tok/s contra 30 do build local, no mesmo teste (TUNING.md § Visão)
+  # Homebrew: decode 35 x 30 tok/s do build local. Sampling do cartão do Gemma 4 (o opencode não manda)
   nohup "$LCPP_FLINT_BIN" -m "$LCPP_VISAO" --mmproj "$LCPP_VISAO_MMPROJ" \
     --host 127.0.0.1 --port "$LCPP_PORT" \
     -c 65536 -np 1 -ngl 99 -fa on \
     --cache-type-k q8_0 --cache-type-v q8_0 \
-    --jinja --alias visao \
+    --temp 1.0 --top-p 0.95 --top-k 64 --jinja --alias visao \
     > "$LCPP_LOG" 2>&1 &
   disown
 }
