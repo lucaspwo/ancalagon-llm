@@ -5,7 +5,7 @@ WOL_MAC ?= 10:7C:61:45:D8:38
 WOL_ROUTER ?= lucaspwo@192.168.1.2
 WOL_IFACE ?= br0
 
-.PHONY: install install-system install-gla install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
+.PHONY: install install-system install-gla install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills check-presets wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
 
 install:
 	@bash scripts/install.sh
@@ -43,6 +43,9 @@ uninstall-gateway-local:
 
 sync-opencode-skills:
 	@bash clients/opencode/sync-claude-skills.sh
+
+check-presets:
+	@bash scripts/check-presets.sh
 
 wake:
 	@if ssh -o BatchMode=yes -o ConnectTimeout=5 $(WOL_ROUTER) 'ether-wake -i $(WOL_IFACE) $(WOL_MAC)'; then \

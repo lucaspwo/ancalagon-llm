@@ -158,10 +158,21 @@ trabalho). Use o `health` para confirmar **qual modelo está de fato no ar**.
   preservou todos os 5 tokens críticos e o doc cresceu. O `coder` ainda é o único
   que passa limpo no teste de modo aditivo — mantenha-o como default. Tabela de
   perfis medidos em "Perfis medidos" em delegation.md.
-- **`--model` é preferência, não garantia.** Se já houver `llama-*.service` ativo,
-  o helper **não troca** (`ensure_model()`, `anc-delegate:46`, loga `Service ativo:
-  <s> (não troco)`). Confirme com `anc-delegate health` qual modelo está realmente
-  no ar — não presuma pelo que você pediu na linha de comando.
+- `--model flint`: **86,6 tok/s**, ctx 128K, o melhor agente no opencode (6/6 no
+  benchmark agêntico, TUNING.md §20). **Não** passou pelo teste de modo aditivo:
+  para arquivo existente, o `coder` continua sendo o default. Separa
+  `reasoning_content` como o `qwen38`, então no `gen` longo vale a mesma regra do
+  `ANC_MAX_TOKENS`. Sem visão (nenhum preset tem `--mmproj`).
+- `--model colibri`: aceito, mas **não serve para delegação**. Sem tool calling
+  nativo e com contexto de 8K (TUNING.md §17).
+- Presets válidos: `PRESETS=(...)` no `anc-delegate`, espelho do `bin/lmswitch`.
+  Ao criar um preset novo, atualize os dois; o `make check-presets` falha se
+  divergirem. `--model` desconhecido aborta antes de qualquer SSH ou WoL.
+- **`--model` é preferência, não garantia.** Se já houver `llama-*`/`colibri-*`
+  ativo, o helper **não troca** (`ensure_model()`, `anc-delegate:61`, loga `Service
+  ativo: <s> (não troco)` e um AVISO se não for o que você pediu). Confirme com
+  `anc-delegate health` qual modelo está realmente no ar — não presuma pelo que
+  você pediu na linha de comando.
 - Se o `anc-delegate` reportar que a `:1234` caiu durante o trabalho, pode ser
   corte térmico do `gpu-guard` (watchdog parou o service por temperatura
   sustentada). Pare e reporte — não retente.

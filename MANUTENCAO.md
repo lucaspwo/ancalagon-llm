@@ -72,13 +72,14 @@ Um terceiro componente, `skills/delegando-ancalagon/`, é uma skill do Claude Co
 - `clients/glaurung-llm/gla:117` — `_start_mlx()` — sobe `mlx_lm.server` (lazy load — só carrega modelo na 1ª chamada de `/v1/chat/completions`)
 - `clients/glaurung-llm/gla:140` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
 - `clients/glaurung-llm/gla:198` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode`
-- `skills/delegando-ancalagon/anc-delegate:36` — `active_service()` — SSH remoto, descobre qual `llama-*.service` está ativo no Ancalagon
-- `skills/delegando-ancalagon/anc-delegate:45` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
-- `skills/delegando-ancalagon/anc-delegate:59` — `wake_and_wait()` — manda `wakeonlan` e faz poll de SSH até `BOOT_TIMEOUT` (120s)
-- `skills/delegando-ancalagon/anc-delegate:87` — `preflight()` — escada completa: SSH-Linux vivo? → WoL → Windows-alcançável (reboot forçado)? → erro terminal (não retenta em loop)
-- `skills/delegando-ancalagon/anc-delegate:113` — `gen()` — Caminho 1: `curl` one-shot em `/v1/chat/completions`, aborta se o briefing passar de ~40K tokens estimados
-- `skills/delegando-ancalagon/anc-delegate:150` — `iter()` — Caminho 2: dispara `local-claude --backend remote -p <briefing> --output-format json` no Mac, inferência remota no Ancalagon
-- `skills/delegando-ancalagon/anc-delegate:179` — `health_snapshot()` — JSON com service ativo + temperatura/potência/throttle via `nvidia-smi` remoto
+- `skills/delegando-ancalagon/anc-delegate:39` — `validate_model()` — recusa `--model` desconhecido antes de qualquer SSH/WoL; a lista é `PRESETS=(...)` (`:15`), mantida em sincronia com o `bin/lmswitch` por `make check-presets` (`scripts/check-presets.sh`)
+- `skills/delegando-ancalagon/anc-delegate:51` — `active_service()` — SSH remoto, descobre qual `llama-*`/`colibri-*` está ativo no Ancalagon (sem lista fixa)
+- `skills/delegando-ancalagon/anc-delegate:61` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
+- `skills/delegando-ancalagon/anc-delegate:78` — `wake_and_wait()` — manda `wakeonlan` e faz poll de SSH até `BOOT_TIMEOUT` (120s)
+- `skills/delegando-ancalagon/anc-delegate:106` — `preflight()` — escada completa: SSH-Linux vivo? → WoL → Windows-alcançável (reboot forçado)? → erro terminal (não retenta em loop)
+- `skills/delegando-ancalagon/anc-delegate:132` — `gen()` — Caminho 1: `curl` one-shot em `/v1/chat/completions`, aborta se o briefing passar de ~40K tokens estimados
+- `skills/delegando-ancalagon/anc-delegate:194` — `iter()` — Caminho 2: dispara `local-claude --backend remote -p <briefing> --output-format json` no Mac, inferência remota no Ancalagon
+- `skills/delegando-ancalagon/anc-delegate:223` — `health_snapshot()` — JSON com service ativo + temperatura/potência/throttle via `nvidia-smi` remoto
 
 ## Fluxos de dados
 
@@ -122,7 +123,7 @@ Claude Code cloud monta um briefing autocontido → `anc-delegate preflight` gar
 ## Build / Test / Lint / Deploy
 
 - **Build**: não há build deste repo em si — os binários `llama-server` (upstream e fork TQ3) são compilados manualmente no Ancalagon, fora do escopo deste repo (`scripts/build-llama.sh` é referência, não automatizado por `make`).
-- **Test**: não há suíte de testes automatizada. Validação é manual: `make status` + um benchmark rápido de referência (`scripts/bench-presets.py`; prompt fixo "Explain quantum entanglement in 5 paragraphs", 400 tokens) comparado contra os thresholds de regressão documentados em `AI_CONTEXT.md` § "Como testar uma mudança" (coder <55 tok/s, qwen36 <25 tok/s, qwen38 <25 tok/s, gemma4 <40 tok/s, colibri <19 tok/s = regressão).
+- **Test**: não há suíte de testes automatizada. Validação é manual: `make status` + um benchmark rápido de referência (`scripts/bench-presets.py`; prompt fixo "Explain quantum entanglement in 5 paragraphs", 400 tokens) comparado contra os thresholds de regressão documentados em `AI_CONTEXT.md` § "Como testar uma mudança" (coder <55 tok/s, qwen36 <25 tok/s, qwen38 <25 tok/s, gemma4 <40 tok/s, flint <60 tok/s, colibri <19 tok/s = regressão). Mudou a lista de presets? `make check-presets` confere que o `PRESETS=(...)` do `anc-delegate` bate com o `bin/lmswitch`.
 - **Lint**: os scripts em `bin/` são shellcheck-clean por convenção (`set -euo pipefail`, tudo entre aspas) — não há hook automatizado, rodar `shellcheck bin/*` manualmente antes de commitar mudanças em shell.
 - **Deploy**: `make install` (units + wrappers), `make install-system` (pré-requisitos de sistema, uma vez por máquina), `make install-gla` / `make install-skill` (componentes Mac-side). Todos idempotentes — reexecutar sobrescreve sem efeito colateral.
 

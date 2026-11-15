@@ -76,7 +76,9 @@ O host resolve via MagicDNS Tailscale (`ancalagon-ubuntu`) — o `100.64.0.10` d
 doc é fictício. Reboot Windows→Linux usa o nó `ancalagon` (OpenSSH no Windows;
 override `ANC_WIN_HOST`). Guard-rails (40K tokens, nunca desligar service, corte
 térmico do `gpu-guard`) estão na `SKILL.md`. Modelo default `coder`;
-`--model qwen36` ou `--model qwen38` para reasoning.
+`--model qwen36` ou `--model qwen38` para reasoning; `--model flint` para tarefa
+agêntica longa (não testado em modo aditivo). Lista completa e regras por preset
+na `SKILL.md`.
 
 ## Formato de briefing autocontido
 
@@ -202,7 +204,7 @@ assim, o `coder` é o único que passa limpo — continua sendo o default.
 num canal que não é o `content`. O `gen` agora aborta nesse caso (antes retornava
 string vazia com exit 0 — quem aplicasse zerava o arquivo de destino).
 
-- **`--model` no `anc-delegate` é preferência, não garantia.** Se já houver um `llama-*.service` ativo, `ensure_model()` (`anc-delegate:46`) **não troca** — loga `Service ativo: <s> (não troco)` e usa o que está no ar. Para garantir um modelo específico, pare o ativo primeiro (`anc_lin_off`) ou confirme com `anc-delegate health` qual subiu de fato. Não presuma pelo que você pediu na linha de comando.
+- **`--model` no `anc-delegate` é preferência, não garantia.** Se já houver um `llama-*.service` ativo, `ensure_model()` (`anc-delegate:61`) **não troca** — loga `Service ativo: <s> (não troco)` e usa o que está no ar. Para garantir um modelo específico, pare o ativo primeiro (`anc_lin_off`) ou confirme com `anc-delegate health` qual subiu de fato. Não presuma pelo que você pediu na linha de comando.
 
 ## Quando o Ancalagon está indisponível
 

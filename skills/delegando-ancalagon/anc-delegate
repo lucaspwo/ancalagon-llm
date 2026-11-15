@@ -10,7 +10,10 @@ PORT="${ANC_PORT:-1234}"
 WIN_HOST="${ANC_WIN_HOST:-ancalagon}" # nó Tailscale do Windows (MagicDNS)
 WAKE_MAC="${ANC_WAKE_MAC:-10:7C:61:45:D8:38}"
 DEFAULT_MODEL="coder"
-BOOT_TIMEOUT=120                       # s para SSH-Linux voltar após WoL/reboot
+# Presets aceitos por --model. Espelho dos subcomandos de preset do bin/lmswitch
+# (fonte de verdade); `make check-presets` falha se os dois divergirem.
+PRESETS=(coder qwen36 qwen38 gemma4 flint colibri)
+BOOT_TIMEOUT=120                      # s para SSH-Linux voltar após WoL/reboot
 MAX_TOKENS="${ANC_MAX_TOKENS:-8192}"   # teto de geração do `gen`; modelos com
                                        # reasoning explícito estouram fácil
 
@@ -24,23 +27,33 @@ Usage: anc-delegate <command> [args]
                                      iteração via local-claude -p (Claude Code + tools)
   health                             snapshot nvidia-smi + service ativo (JSON)
 
-  --model {coder|qwen36|qwen38|gemma4}
-                                     força um service (default: usa o ativo, senão coder)
+  --model {$(IFS='|'; echo "${PRESETS[*]}")}
+                                     preset a subir se NENHUM estiver ativo (default: coder).
+                                     Com um preset já ativo, o helper não troca.
 EOF
   exit 1
 }
 
 log() { printf '%s\n' "$*" >&2; }
 
+validate_model() {
+  local m="$1" p
+  [[ -z "$m" ]] && return 0
+  for p in "${PRESETS[@]}"; do [[ "$m" == "$p" ]] && return 0; done
+  log "ERRO: --model '$m' desconhecido. Presets válidos: ${PRESETS[*]}"
+  return 1
+}
+
 ssh_linux() { ssh -o ConnectTimeout=5 -o BatchMode=yes "$REMOTE" "$@" 2>/dev/null; }
 
 is_linux_up() { [[ "$(ssh_linux 'uname -s' || true)" == "Linux" ]]; }
 
 active_service() {
-  # shellcheck disable=SC2016
-  ssh_linux 'for s in llama-coder llama-qwen36 llama-qwen38 llama-gemma4; do
-    systemctl --user is-active --quiet "$s.service" && echo "$s" && break
-  done' || true
+  # Sem lista fixa: qualquer llama-*/colibri-* ativo conta. Uma lista fixa aqui
+  # envelheceu em silêncio quando o flint entrou (2026-11-02): com ele no ar, o
+  # helper via "nenhum ativo", rodava `lmswitch coder` e derrubava o flint.
+  ssh_linux "systemctl --user list-units --state=active --plain --no-legend \
+    'llama-*.service' 'colibri-*.service' | awk '{sub(/\\.service\$/, \"\", \$1); print \$1; exit}'" || true
 }
 
 health_ok() { curl -fs -o /dev/null -m 5 "http://$HOST:$PORT/health" 2>/dev/null; }
@@ -50,6 +63,9 @@ ensure_model() {
   local cur; cur="$(active_service)"
   if [[ -n "$cur" ]]; then
     log "Service ativo: $cur (não troco)"
+    if [[ -n "$want" && "$cur" != "llama-$want" && "$cur" != "$want"-* ]]; then
+      log "AVISO: pediu --model $want, mas o ativo é $cur. Para trocar: make $want"
+    fi
     health_ok && { log ":$PORT saudável"; return 0; }
     log "Service $cur ativo mas :$PORT não responde — reiniciando via lmswitch"
   fi
@@ -225,6 +241,8 @@ while [[ $# -gt 0 ]]; do
     *)       ARGS+=("$1"); shift ;;
   esac
 done
+
+validate_model "$MODEL" || exit 1
 
 case "$CMD" in
   preflight) preflight "$MODEL" ;;
