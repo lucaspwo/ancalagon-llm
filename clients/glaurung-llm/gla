@@ -21,6 +21,9 @@ readonly LCPP_FLINT="$HOME/LLM-Models/flint-GGUF/flint-UD-IQ3_XXS.gguf"
 readonly LCPP_VISAO="$HOME/LLM-Models/gemma-4-E4B-it-GGUF/gemma-4-E4B-it-Q8_0.gguf"
 readonly LCPP_VISAO_MMPROJ="$HOME/LLM-Models/gemma-4-E4B-it-GGUF/mmproj-gemma-4-E4B-it-BF16.gguf"
 readonly OPENCODE_CONFIG="$HOME/.config/opencode/opencode.json"
+# Padrão do opencode quando nenhum backend do Glaurung está de pé. O `gla off` volta para ele:
+# deixar `glaurung/*` como padrão com a :1235 desligada fazia o `so` abrir apontando para o nada.
+readonly OPENCODE_FALLBACK_MODEL="ancalagon/flint"
 
 _pids_on_port() {
   lsof -tnP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null || true
@@ -156,7 +159,11 @@ gla — single-command LLM backend + opencode launcher (Glaurung)
 
 Usage: gla <command>
 
-Models (sobe backend + abre opencode com modelo selecionado):
+Usage: gla <preset>      sobe o backend e abre o opencode com ele (grava o modelo padrão)
+       gla up <preset>   só sobe o backend, sem opencode e sem mexer no padrão
+                         (para Claude Code via local-claude, scripts e curl)
+
+Presets:
   gemma4        MLX (default), porta $MLX_PORT
   qwen36        MLX (default), porta $MLX_PORT
   gemma4-lcpp   llama.cpp Metal, porta $LCPP_PORT
@@ -165,7 +172,8 @@ Models (sobe backend + abre opencode com modelo selecionado):
   visao         llama.cpp Metal (Homebrew), porta $LCPP_PORT — Gemma 4 E4B + mmproj (aceita imagem), ctx 64K
 
 Utilities:
-  off           mata backends nas portas $LCPP_PORT + $MLX_PORT (não abre opencode)
+  off           mata backends nas portas $LCPP_PORT + $MLX_PORT; se o padrão do opencode
+                era glaurung/*, volta para $OPENCODE_FALLBACK_MODEL
   status        mostra estado dos dois backends
   -h, --help    esta mensagem
 USAGE
@@ -175,6 +183,12 @@ cmd_off() {
   _kill_port "$LCPP_PORT"
   _kill_port "$MLX_PORT"
   echo "[gla] :$LCPP_PORT + :$MLX_PORT killed"
+  local cur
+  cur="$(jq -r '.model // ""' "$OPENCODE_CONFIG" 2>/dev/null || true)"
+  if [[ "$cur" == glaurung* ]]; then
+    _set_opencode_model "$OPENCODE_FALLBACK_MODEL" \
+      && echo "[gla] padrão do opencode: $cur -> $OPENCODE_FALLBACK_MODEL"
+  fi
 }
 
 _status_port() {
@@ -197,6 +211,7 @@ cmd_status() {
 
 cmd_run() {
   local choice="$1"
+  local open_opencode="${2:-yes}"   # "no" = gla up: só o backend
   local backend port model_id starter log_path
 
   case "$choice" in
@@ -210,7 +225,9 @@ cmd_run() {
   esac
 
   # Pre-flight (spec line 127): validar tudo ANTES de matar backend antigo
-  command -v opencode >/dev/null || { echo "[gla] opencode não está no PATH" >&2; return 1; }
+  if [ "$open_opencode" = "yes" ]; then
+    command -v opencode >/dev/null || { echo "[gla] opencode não está no PATH" >&2; return 1; }
+  fi
   command -v jq >/dev/null || { echo "[gla] jq não está no PATH" >&2; return 1; }
   [ -f "$OPENCODE_CONFIG" ] || { echo "[gla] $OPENCODE_CONFIG não existe" >&2; return 1; }
   jq empty "$OPENCODE_CONFIG" >/dev/null 2>&1 || { echo "[gla] $OPENCODE_CONFIG: JSON inválido" >&2; return 1; }
@@ -231,6 +248,13 @@ cmd_run() {
     return 1
   fi
 
+  if [ "$open_opencode" = "no" ]; then
+    trap - INT TERM
+    echo "[gla] pronto: http://127.0.0.1:${port}/v1 (alias do modelo: ${model_id#*/}; log: $log_path)"
+    echo "[gla] Claude Code: local-claude --backend remote --host 127.0.0.1 --port ${port}"
+    return 0
+  fi
+
   echo "[gla] gravando model em ${OPENCODE_CONFIG}…"
   _set_opencode_model "$model_id" || { _kill_port "$port"; return 1; }
 
@@ -243,6 +267,12 @@ cmd="${1:-}"
 case "$cmd" in
   gemma4|qwen36|gemma4-lcpp|qwen36-lcpp|flint|visao)
     cmd_run "$cmd"
+    ;;
+  up)
+    case "${2:-}" in
+      gemma4|qwen36|gemma4-lcpp|qwen36-lcpp|flint|visao) cmd_run "$2" no ;;
+      *) echo "[gla] uso: gla up <preset> (ex.: gla up flint)" >&2; usage >&2; exit 1 ;;
+    esac
     ;;
   off)
     cmd_off

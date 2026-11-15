@@ -64,14 +64,15 @@ Um terceiro componente, `skills/delegando-ancalagon/`, é uma skill do Claude Co
 - `scripts/setup-system.sh:31` — habilita `nvidia-suspend/resume/hibernate.service` só se existirem (pré-requisito do `lmswitch sleep` no driver antigo; a série 615 não os traz mais — o suspend é interno ao driver com `PreserveVideoMemoryAllocations=1`. Até 2026-11-02 a ausência abortava o script inteiro)
 - `scripts/setup-system.sh:50` — instala `systemd/99-wol.yaml` em `/etc/netplan/` + `netplan apply`
 - `scripts/setup-system.sh:75` — instala `gpu-guard` em `~/.local/bin/`, a unit em `~/.config/systemd/user/` e faz `enable --now`
-- `clients/glaurung-llm/gla:25` — `_pids_on_port()` / `:29` `_kill_port()` — descoberta e kill de processo por porta TCP via `lsof`
-- `clients/glaurung-llm/gla:56` — `_mutex()` — garante que as portas `1235` (llama.cpp) e `1236` (MLX) estão livres antes de subir um novo backend
-- `clients/glaurung-llm/gla:65` — `_start_lcpp_qwen36()` / `:77` `_start_lcpp_gemma4()` — sobem `llama-server` local com as flags tuned (KV q8/q8, `--no-mmap --jinja`)
-- `clients/glaurung-llm/gla:89` — `_start_lcpp_flint()` — Flint UD-IQ3_XXS pelo `llama-server` do **Homebrew** (o `~/git/llama.cpp` é antigo demais para a arquitetura `flint`), mmap ligado, ctx 64K
-- `clients/glaurung-llm/gla:103` — `_start_lcpp_visao()` — Gemma 4 E4B + mmproj (visão) pelo `llama-server` do Homebrew
-- `clients/glaurung-llm/gla:117` — `_start_mlx()` — sobe `mlx_lm.server` (lazy load — só carrega modelo na 1ª chamada de `/v1/chat/completions`)
-- `clients/glaurung-llm/gla:140` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
-- `clients/glaurung-llm/gla:198` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode`
+- `clients/glaurung-llm/gla:28` — `_pids_on_port()` / `:32` `_kill_port()` — descoberta e kill de processo por porta TCP via `lsof`
+- `clients/glaurung-llm/gla:59` — `_mutex()` — garante que as portas `1235` (llama.cpp) e `1236` (MLX) estão livres antes de subir um novo backend
+- `clients/glaurung-llm/gla:68` — `_start_lcpp_qwen36()` / `:80` `_start_lcpp_gemma4()` — sobem `llama-server` local com as flags tuned (KV q8/q8, `--no-mmap --jinja`)
+- `clients/glaurung-llm/gla:92` — `_start_lcpp_flint()` — Flint UD-IQ3_XXS pelo `llama-server` do **Homebrew** (o `~/git/llama.cpp` é antigo demais para a arquitetura `flint`), mmap ligado, ctx 64K
+- `clients/glaurung-llm/gla:106` — `_start_lcpp_visao()` — Gemma 4 E4B + mmproj (visão) pelo `llama-server` do Homebrew
+- `clients/glaurung-llm/gla:120` — `_start_mlx()` — sobe `mlx_lm.server` (lazy load — só carrega modelo na 1ª chamada de `/v1/chat/completions`)
+- `clients/glaurung-llm/gla:143` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
+- `clients/glaurung-llm/gla:212` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode` (com `gla up <preset>`, para depois do wait: só o servidor, sem tocar no `opencode.json`)
+- `clients/glaurung-llm/gla:182` — `cmd_off()` — mata as duas portas e, se o padrão do opencode era `glaurung/*`, volta para `OPENCODE_FALLBACK_MODEL` (`ancalagon/flint`, `:26`)
 - `skills/delegando-ancalagon/anc-delegate:39` — `validate_model()` — recusa `--model` desconhecido antes de qualquer SSH/WoL; a lista é `PRESETS=(...)` (`:15`), mantida em sincronia com o `bin/lmswitch` por `make check-presets` (`scripts/check-presets.sh`)
 - `skills/delegando-ancalagon/anc-delegate:51` — `active_service()` — SSH remoto, descobre qual `llama-*`/`colibri-*` está ativo no Ancalagon (sem lista fixa)
 - `skills/delegando-ancalagon/anc-delegate:61` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
@@ -138,7 +139,7 @@ Claude Code cloud monta um briefing autocontido → `anc-delegate preflight` gar
 - **Caminho absoluto obrigatório nos aliases SSH do Mac** (`/home/lucas/.local/bin/lmswitch`, não `lmswitch` via `$PATH`) — sessões SSH não-interativas não carregam o `PATH` customizado do shell interativo.
 - **`make wake` manda o WoL pelo ASUS, não pelo Mac.** `ssh lucaspwo@192.168.1.2 'ether-wake -i br0 <MAC>'` (BusyBox do firmware stock; `br0` = LAN em modo AP; login por chave, usuário `lucaspwo`, não `admin`). Motivo: o magic packet é broadcast L2 e não atravessa o Tailscale. O ASUS está na LAN, e a rota `192.168.1.2/32` anunciada pelo Apple TV leva o SSH até ele de fora de casa. Se o SSH falhar, o alvo cai para `wakeonlan` local, que só alcança a LAN. Variáveis sobrescrevíveis: `WOL_MAC`, `WOL_ROUTER`, `WOL_IFACE`. Fragilidade conhecida: o ASUS pega IP por DHCP, então se o `.2` mudar, a rota /32 e o `WOL_ROUTER` quebram juntos. Testado em 2026-11-04: o Anc voltou ao Tailscale ~15 s após o pacote.
 - **`bootwin` é one-shot por design** — o firmware UEFI consome o `BootNext` no boot seguinte e volta ao `BootOrder` default (Ubuntu). Não há necessidade de "desarmar" depois.
-- **`gla` (Mac-side) usa mutex de processo via `lsof`/`kill`, não systemd** — não há `Conflicts=` equivalente no macOS; a exclusão mútua entre `llama.cpp` (porta 1235) e MLX (porta 1236) é garantida manualmente pelo script antes de cada start (`_mutex()` em `clients/glaurung-llm/gla:47`).
+- **`gla` (Mac-side) usa mutex de processo via `lsof`/`kill`, não systemd** — não há `Conflicts=` equivalente no macOS; a exclusão mútua entre `llama.cpp` (porta 1235) e MLX (porta 1236) é garantida manualmente pelo script antes de cada start (`_mutex()` em `clients/glaurung-llm/gla:59`).
 - **`opencode.json` versionado usa IP placeholder** (`100.64.0.10`) — o IP Tailscale real do Ancalagon é diferente por máquina; ao instalar, substituir com `sed` conforme `clients/opencode/README.md`.
 
 ## Dependências e integrações
