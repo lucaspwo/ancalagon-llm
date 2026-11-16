@@ -169,12 +169,17 @@ trabalho). Use o `health` para confirmar **qual modelo está de fato no ar**.
   Ao criar um preset novo, atualize os dois; o `make check-presets` falha se
   divergirem. `--model` desconhecido aborta antes de qualquer SSH ou WoL.
 - **`--model` é preferência, não garantia.** Se já houver `llama-*`/`colibri-*`
-  ativo, o helper **não troca** (`ensure_model()`, `anc-delegate:61`, loga `Service
+  ativo, o helper **não troca** (`ensure_model()`, `anc-delegate:72`, loga `Service
   ativo: <s> (não troco)` e um AVISO se não for o que você pediu). Confirme com
   `anc-delegate health` qual modelo está realmente no ar — não presuma pelo que
   você pediu na linha de comando.
 - Se o `anc-delegate` reportar que a `:1234` caiu durante o trabalho, pode ser
   corte térmico do `gpu-guard` (watchdog parou o service por temperatura
   sustentada). Pare e reporte — não retente.
+- **Permissões no `iter`:** o `local-claude` roda em `acceptEdits` (o modo auto não funciona com servidor
+  local: a checagem dele roda no servidor da Anthropic, e em 15/11 recusou 5 escritas e 4 comandos e encerrou
+  o turno). O agente edita dentro do `--cwd`; fora dele, é recusado. Bash: só a lista `ALLOWED_TOOLS` do
+  helper (executores de teste e git de leitura). Precisa de outro comando? `ANC_ALLOWED_TOOLS='Bash(make
+  check:*);Bash(git diff:*)'`. Relatório pedido no briefing tem de ir **dentro** do `--cwd`.
 - O Ancalagon não tem Git, MCP, nem memória entre conversas. Tudo que ele precisa
   saber vai no briefing. Ver anti-padrões em delegation.md.

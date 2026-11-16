@@ -16,6 +16,17 @@ PRESETS=(coder qwen36 qwen38 gemma4 flint colibri)
 BOOT_TIMEOUT=120                      # s para SSH-Linux voltar após WoL/reboot
 MAX_TOKENS="${ANC_MAX_TOKENS:-8192}"   # teto de geração do `gen`; modelos com
                                        # reasoning explícito estouram fácil
+# Comandos que o `iter` roda sem aprovação. No headless não há quem aprove: o local-claude usa
+# acceptEdits (edita no repo) e o resto é recusado. Sem esta lista, "faça os testes passarem"
+# não consegue rodar os testes. Só leitura de git e executores de teste; nada que apague ou publique.
+# Override: ANC_ALLOWED_TOOLS='Bash(make check:*);Bash(git diff:*)' (regras separadas por ";").
+if [[ -n "${ANC_ALLOWED_TOOLS:-}" ]]; then
+  IFS=';' read -r -a ALLOWED_TOOLS <<< "$ANC_ALLOWED_TOOLS"
+else
+  ALLOWED_TOOLS=("Bash(uv run pytest:*)" "Bash(pytest:*)" "Bash(python -m pytest:*)" "Bash(python3 -m pytest:*)"
+    "Bash(npm test:*)" "Bash(npm run test:*)" "Bash(make test:*)" "Bash(go test:*)" "Bash(cargo test:*)"
+    "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)")
+fi
 
 usage() {
   cat <<EOF
@@ -200,7 +211,7 @@ iter() {
   local raw out
   raw="$( cd "$cwd" && \
     local-claude --backend remote --host "$HOST" --port "$PORT" \
-      -p "$prompt" --output-format json )" || {
+      -p "$prompt" --output-format json --allowedTools "${ALLOWED_TOOLS[@]}" )" || {
     log "ERRO: local-claude falhou (Caminho 2)"; return 1; }
   # local-claude --output-format json prepende "Model: ..." / "Server: ..." / "---"
   # ao JSON no stdout; a última linha é o objeto JSON em si.

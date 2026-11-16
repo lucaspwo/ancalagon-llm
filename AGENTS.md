@@ -73,14 +73,14 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 - `clients/glaurung-llm/gla:143` — `_set_opencode_model()` — rewrites `.model` in `opencode.json` via `jq`
 - `clients/glaurung-llm/gla:212` — `cmd_run()` — preflight validation → mutex → start → wait → write model → `exec opencode` (or, with `gla up <preset>`, stops after wait: server only, `opencode.json` untouched)
 - `clients/glaurung-llm/gla:182` — `cmd_off()` — kills both ports and, if the opencode default was `glaurung/*`, resets it to `OPENCODE_FALLBACK_MODEL` (`ancalagon/flint`, `:26`)
-- `skills/delegando-ancalagon/anc-delegate:39` — `validate_model()` — rejects an unknown `--model` before any SSH/WoL; the list is `PRESETS=(...)` (`:15`), kept in sync with `bin/lmswitch` by `make check-presets` (`scripts/check-presets.sh`)
-- `skills/delegando-ancalagon/anc-delegate:51` — `active_service()` — SSH probe for whichever `llama-*`/`colibri-*` service is active (no hardcoded list)
-- `skills/delegando-ancalagon/anc-delegate:61` — `ensure_model()` — keeps the active service if healthy, else starts via `lmswitch`
-- `skills/delegando-ancalagon/anc-delegate:78` — `wake_and_wait()` — sends `wakeonlan`, polls SSH up to `BOOT_TIMEOUT` (120s)
-- `skills/delegando-ancalagon/anc-delegate:106` — `preflight()` — SSH-alive → WoL → Windows-reachable-reboot escalation; returns terminal error rather than looping
-- `skills/delegando-ancalagon/anc-delegate:132` — `gen()` — Path 1: one-shot `curl` to `/v1/chat/completions`, aborts if the briefing is ~40K+ estimated tokens
-- `skills/delegando-ancalagon/anc-delegate:194` — `iter()` — Path 2: headless `local-claude --backend remote -p <briefing> --output-format json`
-- `skills/delegando-ancalagon/anc-delegate:223` — `health_snapshot()` — JSON of active service + `nvidia-smi` temp/power/throttle
+- `skills/delegando-ancalagon/anc-delegate:50` — `validate_model()` — rejects an unknown `--model` before any SSH/WoL; the list is `PRESETS=(...)` (`:15`), kept in sync with `bin/lmswitch` by `make check-presets` (`scripts/check-presets.sh`)
+- `skills/delegando-ancalagon/anc-delegate:62` — `active_service()` — SSH probe for whichever `llama-*`/`colibri-*` service is active (no hardcoded list)
+- `skills/delegando-ancalagon/anc-delegate:72` — `ensure_model()` — keeps the active service if healthy, else starts via `lmswitch`
+- `skills/delegando-ancalagon/anc-delegate:89` — `wake_and_wait()` — sends `wakeonlan`, polls SSH up to `BOOT_TIMEOUT` (120s)
+- `skills/delegando-ancalagon/anc-delegate:117` — `preflight()` — SSH-alive → WoL → Windows-reachable-reboot escalation; returns terminal error rather than looping
+- `skills/delegando-ancalagon/anc-delegate:143` — `gen()` — Path 1: one-shot `curl` to `/v1/chat/completions`, aborts if the briefing is ~40K+ estimated tokens
+- `skills/delegando-ancalagon/anc-delegate:205` — `iter()` — Path 2: headless `local-claude --backend remote -p <briefing> --output-format json --allowedTools <ALLOWED_TOOLS>` (test runners + read-only git; override `ANC_ALLOWED_TOOLS`, `;`-separated). Without it, headless Bash beyond read-only is refused (local-claude runs in `acceptEdits`)
+- `skills/delegando-ancalagon/anc-delegate:234` — `health_snapshot()` — JSON of active service + `nvidia-smi` temp/power/throttle
 
 ## Commands
 

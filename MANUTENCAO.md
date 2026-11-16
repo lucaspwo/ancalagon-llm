@@ -73,14 +73,14 @@ Um terceiro componente, `skills/delegando-ancalagon/`, é uma skill do Claude Co
 - `clients/glaurung-llm/gla:143` — `_set_opencode_model()` — reescreve `.model` no `opencode.json` via `jq`
 - `clients/glaurung-llm/gla:212` — `cmd_run()` — orquestra pre-flight (valida `opencode`/`jq`/config antes de matar o backend antigo) → mutex → start → wait → grava model → `exec opencode` (com `gla up <preset>`, para depois do wait: só o servidor, sem tocar no `opencode.json`)
 - `clients/glaurung-llm/gla:182` — `cmd_off()` — mata as duas portas e, se o padrão do opencode era `glaurung/*`, volta para `OPENCODE_FALLBACK_MODEL` (`ancalagon/flint`, `:26`)
-- `skills/delegando-ancalagon/anc-delegate:39` — `validate_model()` — recusa `--model` desconhecido antes de qualquer SSH/WoL; a lista é `PRESETS=(...)` (`:15`), mantida em sincronia com o `bin/lmswitch` por `make check-presets` (`scripts/check-presets.sh`)
-- `skills/delegando-ancalagon/anc-delegate:51` — `active_service()` — SSH remoto, descobre qual `llama-*`/`colibri-*` está ativo no Ancalagon (sem lista fixa)
-- `skills/delegando-ancalagon/anc-delegate:61` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
-- `skills/delegando-ancalagon/anc-delegate:78` — `wake_and_wait()` — manda `wakeonlan` e faz poll de SSH até `BOOT_TIMEOUT` (120s)
-- `skills/delegando-ancalagon/anc-delegate:106` — `preflight()` — escada completa: SSH-Linux vivo? → WoL → Windows-alcançável (reboot forçado)? → erro terminal (não retenta em loop)
-- `skills/delegando-ancalagon/anc-delegate:132` — `gen()` — Caminho 1: `curl` one-shot em `/v1/chat/completions`, aborta se o briefing passar de ~40K tokens estimados
-- `skills/delegando-ancalagon/anc-delegate:194` — `iter()` — Caminho 2: dispara `local-claude --backend remote -p <briefing> --output-format json` no Mac, inferência remota no Ancalagon
-- `skills/delegando-ancalagon/anc-delegate:223` — `health_snapshot()` — JSON com service ativo + temperatura/potência/throttle via `nvidia-smi` remoto
+- `skills/delegando-ancalagon/anc-delegate:50` — `validate_model()` — recusa `--model` desconhecido antes de qualquer SSH/WoL; a lista é `PRESETS=(...)` (`:15`), mantida em sincronia com o `bin/lmswitch` por `make check-presets` (`scripts/check-presets.sh`)
+- `skills/delegando-ancalagon/anc-delegate:62` — `active_service()` — SSH remoto, descobre qual `llama-*`/`colibri-*` está ativo no Ancalagon (sem lista fixa)
+- `skills/delegando-ancalagon/anc-delegate:72` — `ensure_model()` — se já há service ativo e saudável, não troca; senão sobe via `lmswitch`
+- `skills/delegando-ancalagon/anc-delegate:89` — `wake_and_wait()` — manda `wakeonlan` e faz poll de SSH até `BOOT_TIMEOUT` (120s)
+- `skills/delegando-ancalagon/anc-delegate:117` — `preflight()` — escada completa: SSH-Linux vivo? → WoL → Windows-alcançável (reboot forçado)? → erro terminal (não retenta em loop)
+- `skills/delegando-ancalagon/anc-delegate:143` — `gen()` — Caminho 1: `curl` one-shot em `/v1/chat/completions`, aborta se o briefing passar de ~40K tokens estimados
+- `skills/delegando-ancalagon/anc-delegate:205` — `iter()` — Caminho 2: dispara `local-claude --backend remote -p <briefing> --output-format json --allowedTools <ALLOWED_TOOLS>` no Mac, inferência remota no Ancalagon. `ALLOWED_TOOLS` (topo do script) libera executores de teste e git de leitura; sem isso, no headless, Bash além do somente-leitura é recusado (o `local-claude` roda em `acceptEdits` desde 2026-11-15). Override: `ANC_ALLOWED_TOOLS`, regras separadas por `;`
+- `skills/delegando-ancalagon/anc-delegate:234` — `health_snapshot()` — JSON com service ativo + temperatura/potência/throttle via `nvidia-smi` remoto
 
 ## Fluxos de dados
 

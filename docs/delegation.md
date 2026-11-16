@@ -204,7 +204,7 @@ assim, o `coder` é o único que passa limpo — continua sendo o default.
 num canal que não é o `content`. O `gen` agora aborta nesse caso (antes retornava
 string vazia com exit 0 — quem aplicasse zerava o arquivo de destino).
 
-- **`--model` no `anc-delegate` é preferência, não garantia.** Se já houver um `llama-*.service` ativo, `ensure_model()` (`anc-delegate:61`) **não troca** — loga `Service ativo: <s> (não troco)` e usa o que está no ar. Para garantir um modelo específico, pare o ativo primeiro (`anc_lin_off`) ou confirme com `anc-delegate health` qual subiu de fato. Não presuma pelo que você pediu na linha de comando.
+- **`--model` no `anc-delegate` é preferência, não garantia.** Se já houver um `llama-*.service` ativo, `ensure_model()` (`anc-delegate:72`) **não troca** — loga `Service ativo: <s> (não troco)` e usa o que está no ar. Para garantir um modelo específico, pare o ativo primeiro (`anc_lin_off`) ou confirme com `anc-delegate health` qual subiu de fato. Não presuma pelo que você pediu na linha de comando.
 
 ## Quando o Ancalagon está indisponível
 
