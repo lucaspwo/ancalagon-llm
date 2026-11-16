@@ -22,7 +22,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 | `bin/lmswitch` | Preset switcher (runs on Ancalagon): `coder\|qwen36\|qwen38\|gemma4\|flint\|colibri\|off\|sleep\|status\|logs` |
 | `bin/gpu-guard` | Thermal watchdog daemon (nvidia-smi polling loop) |
 | `bin/usb-port-guard` | Disables a dead USB port by PCI address (bus number is not stable across boots) |
-| `bin/videoswitch` | DPMS toggle for the physical console (`off\|on\|status`) |
+| `bin/videoswitch` | DPMS toggle for the physical console (`off\|on\|status`); `off` also arms the VT idle-blank timer (`BLANK_MIN`, 1 min) because key/mouse events relight the output with no DRM hotplug |
 | `bin/videoswitch-reblank` + `systemd/90-videoswitch-reblank.rules` | udev hook (`drm change HOTPLUG=1`) that re-blanks `fb0` when a monitor's sleep/HPD drop makes nvidia-drm relight the output after `videoswitch off` |
 | `bin/bootwin` | One-shot UEFI reboot into Windows (`--dry-run` supported) |
 | `scripts/install.sh` | Deploys units + `bin/` wrappers to Ancalagon via `scp` + `daemon-reload` |
@@ -52,7 +52,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 - `bin/gpu-guard:12` — `WARN_TEMP`/`CRIT_TEMP` defaults (82°C / 86°C), empirically calibrated
 - `bin/gpu-guard:22` — `active_service()` — finds which of the six presets is active (`llama-flint` added 2026-11-02) (renamed from `active_llama` on 2026-09-27 while fixing a real gap: the list was stuck at three names — coder/qwen36/gemma4 — and had never picked up `qwen38`, so the thermal watchdog couldn't cut that preset under sustained overheat; fixed alongside adding `colibri-qwen36`)
 - `bin/gpu-guard:28` — main polling loop — escalates WARN (log only) → sustained CRIT (`HOLD` seconds) → `systemctl --user stop` on the active service
-- `bin/videoswitch:23` — `require_fb()` — guards that `/sys/class/graphics/fb0/blank` exists
+- `bin/videoswitch:31` — `require_fb()` — guards that `/sys/class/graphics/fb0/blank` exists
 - `bin/videoswitch:30` — `off|on|status` dispatch — writes to `fb0` via `sudo -n sh -c`, persists last state to `/run/videoswitch.state` (the `nvidia-drm` driver returns empty on read)
 - `bin/videoswitch-reblank:22` — re-blank loop (10 × 0.5 s after each DRM hotplug uevent), only when `/run/videoswitch.state` is `off`; counts only `connected` connectors (disconnected ones also report `dpms=On`)
 - `bin/bootwin:13` — locates the "Windows Boot Manager" entry via `efibootmgr`

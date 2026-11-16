@@ -5,15 +5,23 @@ set -euo pipefail
 
 FB=/sys/class/graphics/fb0/blank
 STATE=/run/videoswitch.state
+# Com `off`, o console volta a apagar sozinho depois de BLANK_MIN minuto(s) sem teclado/mouse.
+# Por quê: qualquer evento de um dispositivo ligado ao handler `kbd` do kernel (o MX Keys e o MX Master 3
+# estão no Ancalagon; até mover o mouse conta) religa a saída SEM hotplug DRM, então o videoswitch-reblank
+# não vê, e com consoleblank=0 a tela ficava acesa para sempre (reproduzido em 2026-11-16 com uinput).
+# A sequência ESC [ 9 ; n ] é a do `setterm --blank n`: liga o temporizador de inatividade do VT.
+BLANK_MIN=1
+VT=/dev/tty1
 COMMAND="${1:-status}"
 
 usage() {
   cat <<EOF
 Usage: videoswitch {off|on|status}
 
-  off    — power off video output (DPMS off, monitors enter standby)
-  on     — restore video output
-  status — show current blank state
+  off    — power off video output (DPMS off, monitors enter standby). A key press or mouse move lights
+           it up again; it goes back off after ${BLANK_MIN} min without input
+  on     — restore video output and keep it on (no idle blanking)
+  status — show last command, idle-blank timer and the real state of each connected output
 
 Operates on $FB (FBIOBLANK via sysfs). Requires sudo (NOPASSWD).
 EOF
@@ -30,12 +38,13 @@ require_fb() {
 case "$COMMAND" in
   off|0)
     require_fb
-    sudo -n sh -c "echo 4 > $FB && echo off > $STATE"
-    echo "Video output: off (DPMS power off)"
+    # Temporizador antes do blank: a sequência "cutuca" o console (pode religar), o `echo 4` vem depois.
+    sudo -n sh -c "printf '\\033[9;${BLANK_MIN}]' > $VT && echo 4 > $FB && echo off > $STATE"
+    echo "Video output: off (DPMS power off; re-blanks after ${BLANK_MIN} min idle)"
     ;;
   on|1)
     require_fb
-    sudo -n sh -c "echo 0 > $FB && echo on > $STATE"
+    sudo -n sh -c "printf '\\033[9;0]' > $VT && echo 0 > $FB && echo on > $STATE"
     echo "Video output: on"
     ;;
   status)
@@ -56,6 +65,12 @@ case "$COMMAND" in
     fi
     echo "fb0:      $fb_label"
     echo "last set: $last_set"
+    echo "idle blank: $(cat /sys/module/kernel/parameters/consoleblank 2>/dev/null || echo '?') s (0 = never)"
+    # Estado real: `last set: off` com um conector `connected` em `On` é a regressão a investigar.
+    for c in /sys/class/drm/card*-*/; do
+      [ "$(cat "${c}status" 2>/dev/null)" = connected ] || continue
+      echo "output:   $(basename "$c") dpms=$(cat "${c}dpms" 2>/dev/null)"
+    done
     ;;
   *) usage ;;
 esac
