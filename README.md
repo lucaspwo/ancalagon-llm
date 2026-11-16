@@ -75,7 +75,13 @@ make install-gla
 
 # Optional: install the delegando-ancalagon Claude Code skill on the Mac
 make install-skill
+
+# Optional: install `memoria-gravar` (lets opencode's local models write Claude Code memory)
+make install-memoria
 ```
+
+`gla <preset>` starts a Mac-side backend and opens opencode with it; `gla up <preset>` only starts the
+server (for Claude Code via `local-claude`, scripts, curl) and leaves the opencode default alone.
 
 Services are **not enabled by default** — a clean boot starts nothing; you invoke a preset on demand. See [`scripts/install.sh`](scripts/install.sh) and [`scripts/setup-system.sh`](scripts/setup-system.sh) for exactly what gets copied/configured.
 

@@ -126,7 +126,8 @@ Claude Code cloud monta um briefing autocontido → `anc-delegate preflight` gar
 - **Build**: não há build deste repo em si — os binários `llama-server` (upstream e fork TQ3) são compilados manualmente no Ancalagon, fora do escopo deste repo (`scripts/build-llama.sh` é referência, não automatizado por `make`).
 - **Test**: não há suíte de testes automatizada. Validação é manual: `make status` + um benchmark rápido de referência (`scripts/bench-presets.py`; prompt fixo "Explain quantum entanglement in 5 paragraphs", 400 tokens) comparado contra os thresholds de regressão documentados em `AI_CONTEXT.md` § "Como testar uma mudança" (coder <55 tok/s, qwen36 <25 tok/s, qwen38 <25 tok/s, gemma4 <40 tok/s, flint <60 tok/s, colibri <19 tok/s = regressão). Mudou a lista de presets? `make check-presets` confere que o `PRESETS=(...)` do `anc-delegate` bate com o `bin/lmswitch`.
 - **Lint**: os scripts em `bin/` são shellcheck-clean por convenção (`set -euo pipefail`, tudo entre aspas) — não há hook automatizado, rodar `shellcheck bin/*` manualmente antes de commitar mudanças em shell.
-- **Deploy**: `make install` (units + wrappers), `make install-system` (pré-requisitos de sistema, uma vez por máquina), `make install-gla` / `make install-skill` (componentes Mac-side). Todos idempotentes — reexecutar sobrescreve sem efeito colateral.
+- **Deploy**: `make install` (units + wrappers), `make install-system` (pré-requisitos de sistema, uma vez por máquina), `make install-gla` / `make install-memoria` / `make install-skill` (componentes Mac-side; o `install-memoria` liga o `memoria-gravar` em `~/.local/bin`). Todos idempotentes — reexecutar sobrescreve sem efeito colateral.
+- **Consistência**: `make check-presets` (o `PRESETS` do `anc-delegate` contra o `bin/lmswitch`) e `make sync-opencode-template` (regenera o `clients/opencode/opencode.json` a partir da config em uso).
 
 ## Gotchas e decisões de design
 
