@@ -229,6 +229,13 @@
       "git stash*": "ask",
       "git checkout --*": "ask",
       "*--no-verify*": "deny"
+    },
+    "skill": {
+      "*": "allow",
+      "aws-*": "deny",
+      "amazon-*": "deny",
+      "launch-with-aws": "deny",
+      "signing-in-to-aws": "deny"
     }
   }
 }

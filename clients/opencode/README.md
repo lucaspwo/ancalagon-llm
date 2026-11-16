@@ -269,6 +269,17 @@ pasta sem memória de projeto e ~85K no repo do site, ou ~17K a ~22K tokens. A m
 Cabe no `flint` (131K) e no `coder`/`gemma4` (98K). No `qwen36`/`qwen38` (40K) sobra pouco para trabalhar. O
 primeiro pedido de uma sessão no repo do site levou 84 s.
 
+**Corte de 2026-11-16 (`permission.skill`):** as 24 skills da AWS (`aws-*`, `amazon-*`, `launch-with-aws`,
+`signing-in-to-aws`) ficam `deny` **só no opencode**: o opencode as tira da lista do prompt, e o Claude Code
+cloud segue com elas. Medido com o mesmo "oi" numa pasta vazia (tokens de entrada na `opencode session
+export`): **20.571 → 16.179 tokens (−21%)**. O Flint confirmou que não vê nenhuma `aws-*` e segue vendo
+`consultando-obsidian`, `ajustando-ferramenta-llm` e `systematic-debugging`. Para trabalhar com AWS num modelo
+local, tire a regra (`permission.skill` no `opencode.json`). O que sobrou, estimado por tamanho de arquivo:
+prompt base do opencode + ferramentas ~6,3K, `MEMORY.md` geral ~3,3K, `CLAUDE.md` global ~2,4K, demais skills
+~2,3K. ⚠️ O `opencode.json` de projeto não foi carregado pelo 2.3.0 numa pasta temporária (provider "Model
+unavailable", mesmo com repo git e commit), então medir capturando o pedido num servidor falso não funcionou
+nesta versão: meça pelos tokens da sessão.
+
 **`permission`** (bash): tudo liberado, exceto `git push*` e `git * push*` (este pega `git -C . push`, que
 escapava do primeiro), `rm -rf`, `git reset --hard`, `git clean`, `git stash` e `git checkout --`, que
 **perguntam**, e `*--no-verify*`, que é **negado**. O opencode confere cada parte de um comando composto
