@@ -330,7 +330,7 @@ mandar a imagem (backup: `opencode.json.bak-pre-olhos-20261115`). Requer o `visa
 |---|---|
 | Print da Q05 do questionário para `ancalagon/flint` pelo opencode | "Classificação" (correta), 34 s, sem troca de preset |
 | Mesma imagem de novo na sessão | vem do cache do gateway, sem reler |
-| `visao` desligado, imagem nova | o flint responde que não viu a imagem e indica `gla up visao` |
+| `visao` desligado, imagem nova | o flint diz que não viu a imagem e **oferece** `gla up visao` (com o custo); com o "sim", roda o comando, e na mensagem seguinte lê a imagem sem reenvio (teste de 3 turnos, print da Q09 → Scikit-learn, 2026-11-16) |
 | Qualidade (benchmark `benchmarks/questionario/`) | `visao`→`flint` 19/19/18 de 20 × `gemma4`→`flint` 19/19/19: mesma faixa, ~2× mais rápido |
 
 O texto abaixo é o histórico de antes desta mudança.
