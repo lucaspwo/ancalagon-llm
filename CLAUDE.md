@@ -14,7 +14,7 @@ make install               # deploy de units + wrappers (scp + daemon-reload) no
 make install-system        # pré-requisitos de sistema (WoL, nvidia-suspend, console-font, usb-port-guard, LEDs/monitores apagados no boot) — 1x por máquina
 ```
 
-Não há build nem suíte de testes automatizada neste repo (ver [MANUTENCAO.md](MANUTENCAO.md) § Build/Test/Lint/Deploy). Validação de mudança é `make status` + benchmark manual contra os thresholds de regressão em [`AI_CONTEXT.md`](AI_CONTEXT.md) § "Como testar uma mudança" (coder <55 tok/s, qwen36 <25 tok/s, qwen38 <25 tok/s, gemma4 <40 tok/s, flint <60 tok/s, colibri <19 tok/s).
+Validação de mudança: **`make eval`** (`PRESET=flint` padrão; ~6 min) — velocidade contra o piso, tarefa agêntica no opencode e questionário com gabarito, com PASS/FAIL e exit 1 se algo cair (`benchmarks/eval.sh`, desde 2026-11-16). Antes dele, a validação era `make status` + benchmark manual contra os thresholds de regressão em [`AI_CONTEXT.md`](AI_CONTEXT.md) § "Como testar uma mudança" (coder <55 tok/s, qwen36 <25 tok/s, qwen38 <25 tok/s, gemma4 <40 tok/s, flint <60 tok/s, colibri <19 tok/s).
 
 ## Gotchas (top 5)
 

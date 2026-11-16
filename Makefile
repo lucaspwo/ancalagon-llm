@@ -5,7 +5,7 @@ WOL_MAC ?= 10:7C:61:45:D8:38
 WOL_ROUTER ?= lucaspwo@192.168.1.2
 WOL_IFACE ?= br0
 
-.PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
+.PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets eval wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
 
 install:
 	@bash scripts/install.sh
@@ -52,6 +52,11 @@ sync-opencode-skills:
 
 check-presets:
 	@bash scripts/check-presets.sh
+
+# Bateria de regressão dos modelos locais (velocidade + agente + questionário), com PASS/FAIL. Ver benchmarks/eval.sh.
+PRESET ?= flint
+eval:
+	@benchmarks/eval.sh $(PRESET)
 
 # Regenera o template versionado a partir do opencode.json em uso: tira o model (o gla o reescreve), o MCP
 # (perfil AWS pessoal) e troca o baseURL do gateway local pelo do Ancalagon direto (fallback, com placeholder).
