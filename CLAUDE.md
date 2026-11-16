@@ -5,7 +5,7 @@ Provisionamento operacional do Ancalagon (Ubuntu Server, RTX 4070 Ti SUPER) como
 ## Comandos essenciais
 
 ```bash
-make status               # estado dos 5 services + health probe :1234
+make status               # estado dos 6 services + health probe :1234
 make coder|qwen36|qwen38|gemma4|flint|colibri  # sobe o preset (para os outros automaticamente via Conflicts=)
 make off                  # para o preset ativo
 make sleep                # para + suspende a máquina (wake via WoL: make wake)

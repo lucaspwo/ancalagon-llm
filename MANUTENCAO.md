@@ -14,14 +14,14 @@ Um terceiro componente, `skills/delegando-ancalagon/`, é uma skill do Claude Co
 
 | Caminho | Responsabilidade |
 |---|---|
-| `systemd/llama-*.service` | Units `--user` dos quatro presets `llama.cpp` (fonte de verdade — deploy via `make install`, nunca editar direto no Ancalagon) |
+| `systemd/llama-*.service` | Units `--user` dos cinco presets `llama.cpp` (fonte de verdade — deploy via `make install`, nunca editar direto no Ancalagon) |
 | `systemd/colibri-qwen36.service` | Unit `--user` do 5º preset, engine Colibri (não `llama.cpp`) — tier CUDA, `COLI_ALLOW_INSECURE_BIND=1` |
 | `systemd/gpu-guard.service` | Unit `--user` **persistente** (enabled) do watchdog térmico |
 | `systemd/openrgb-boot.service` | System unit que apaga os LEDs RGB (`openrgb -c 000000`: 2× ENE DRAM + AURA USB da placa-mãe) no boot **e em cada resume** — o resume re-enumera o USB e a controladora AURA volta às cores de fábrica |
 | `systemd/videoswitch-boot.service` | System unit que roda `videoswitch off` ao fim do boot (monitores apagados; `make video-on` religa) |
 | `systemd/99-wol.yaml` | Override netplan que arma Wake-on-LAN na `eno1` |
 | `systemd/console-setup` | `/etc/default/console-setup` — fonte do console TTY (ver `docs/console-setup.md`) |
-| `bin/lmswitch` | Wrapper que troca entre os cinco presets, faz health-poll, mostra status/logs (roda no Ancalagon) |
+| `bin/lmswitch` | Wrapper que troca entre os seis presets, faz health-poll, mostra status/logs (roda no Ancalagon) |
 | `bin/gpu-guard` | Watchdog térmico da GPU — loop de `nvidia-smi`, corta o service ativo em superaquecimento sustentado |
 | `bin/videoswitch` | Toggle de DPMS do console físico via `/sys/class/graphics/fb0/blank` |
 | `bin/videoswitch-reblank` + `systemd/90-videoswitch-reblank.rules` | Hook udev (`drm change HOTPLUG=1`) que reapaga o `fb0` quando o hotplug do monitor religa a saída depois de um `videoswitch off` |
@@ -99,7 +99,7 @@ Claude Code cloud monta um briefing autocontido → `anc-delegate preflight` gar
 ## Receitas de mudança comuns
 
 **Adicionar um novo preset de modelo:**
-1. Criar `systemd/<engine>-<nome>.service` seguindo o padrão dos cinco existentes: `Conflicts=` contra os outros cinco (quatro `llama-*` + `colibri-qwen36` + `lmstudio`), `Type=simple`, `ExecStart` apontando para o binário certo — não precisa ser `llama-server`; `colibri-qwen36.service` roda um engine totalmente diferente (Colibrì) e só precisa satisfazer `:1234` + `/health` + `/v1/chat/completions`.
+1. Criar `systemd/<engine>-<nome>.service` seguindo o padrão dos seis existentes: `Conflicts=` contra os outros seis presets (cinco `llama-*` + `colibri-qwen36`) e o `lmstudio`, `Type=simple`, `ExecStart` apontando para o binário certo — não precisa ser `llama-server`; `colibri-qwen36.service` roda um engine totalmente diferente (Colibrì) e só precisa satisfazer `:1234` + `/health` + `/v1/chat/completions`.
 2. Adicionar `Conflicts=<engine>-<nome>.service` nos outros cinco `.service` existentes (systemd não infere simetria).
 3. Adicionar o nome à array `ALL_SERVICES` e o subcomando em `bin/lmswitch:58` (novo case, `stop_all` já para os outros antes de subir).
 4. Adicionar o `scp` do novo unit em `scripts/install.sh:14` e o target `make <nome>` no `Makefile`.
@@ -132,8 +132,8 @@ Claude Code cloud monta um briefing autocontido → `anc-delegate preflight` gar
 ## Gotchas e decisões de design
 
 - **Citações da config envelhecem em silêncio após um sweep de tuning.** Cada `--n-cpu-moe`/`-c` aparece em vários lugares além do `ExecStart=`: o `Description=` do próprio unit, as tabelas de `AI_CONTEXT.md` e `AGENTS.md`, o `make coder` do `README.md`, os "config atual" de `benchmarks/TUNING.md` e `POWER.md`, e o `limit.context` de `clients/opencode/opencode.json`. Já divergiram em quatro pontos simultaneamente (corrigido em 31/jul/2026) — inclusive um `Description=` contradizendo o `ExecStart=` do mesmo arquivo, e o `AI_CONTEXT.md` registrando para o gemma4 o `ncmoe=16` que o próprio sweep havia descartado em favor de `8`. Ao mudar uma flag, atualize as citações **no mesmo commit**; ao investigar um preset, confie apenas no `ExecStart=` (ou `systemctl --user cat <unit>`). Varredura rápida: `git grep -nE "ncmoe|n-cpu-moe|ctx=|98304|40960" -- '*.md'` contra `grep ExecStart systemd/llama-*.service`.
-- **Services NÃO são `enabled`** (nem os quatro `llama-*`, nem o `colibri-qwen36`, nem no boot). Decisão consciente: VRAM é recurso compartilhado com tarefas eventuais (fine-tuning, testes), então o boot fica limpo e a escolha de preset é sempre explícita. Exceção: `gpu-guard.service` **é** `enabled` — o risco térmico existe sempre que qualquer modelo está carregado, incluindo sessões sem o cloud no loop.
-- **Mesma porta `1234` nos cinco presets.** Não é 1234/1235/1236 — `Conflicts=` já garante exclusão mútua, então manter a porta fixa evita que qualquer cliente precise trocar de URL ao trocar de modelo.
+- **Services NÃO são `enabled`** (nem os cinco `llama-*`, nem o `colibri-qwen36`, nem no boot). Decisão consciente: VRAM é recurso compartilhado com tarefas eventuais (fine-tuning, testes), então o boot fica limpo e a escolha de preset é sempre explícita. Exceção: `gpu-guard.service` **é** `enabled` — o risco térmico existe sempre que qualquer modelo está carregado, incluindo sessões sem o cloud no loop.
+- **Mesma porta `1234` nos seis presets.** Não é 1234/1235/1236 — `Conflicts=` já garante exclusão mútua, então manter a porta fixa evita que qualquer cliente precise trocar de URL ao trocar de modelo.
 - **KV cache assimétrico (K≠V) causa fallback catastrófico no Qwen3.6-27B** — testado e reproduzido: cai para ~1 tok/s. Por isso `llama-qwen36.service` usa `q8_0` em ambos; nunca reduzir só um dos dois lados sem testar de novo.
 - **`nvidia-smi` não expõe a temperatura do conector 12VHPWR.** `gpu-guard` é proxy temp+throttle (die temp), não uma medição direta do plug — limitação consciente, documentada em `benchmarks/TUNING.md` §thermal.
 - **`videoswitch off` corta o sinal de verdade** (validado fisicamente em 2026-11-02: os conectores vão a `dpms=Off` e os monitores apagam), **mas o hotplug desfaz**: o monitor DisplayPort, ao entrar em sono profundo, derruba o HPD; o `nvidia-drm` vê hotplug, o fbcon refaz o modeset e religa a saída (medido: 11 s e ~160 s depois do `off`, com `nv_drm_handle_hotplug_event` no `dmesg`). Por isso existe o `videoswitch-reblank` (regra udev). Sintoma de regressão: `make video-status` mostra `last set: off` mas `cat /sys/class/drm/card2-*/dpms` dá `On` num conector `connected`; o helper loga em `journalctl -t videoswitch-reblank`. O `setupcon` (passo de fonte do `make install-system`) religa a saída **sem** hotplug — o `setup-system.sh` reapaga logo depois se o estado for `off`. Validado em campo: a regra reapagou hotplugs reais às 20:19 de 2026-11-02.

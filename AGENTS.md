@@ -13,7 +13,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 | `systemd/llama-gemma4.service` | Unit — Gemma 4 26B-A4B-it MoE, `--n-cpu-moe 8 -ub 2048 -t 6`, KV q4/q4, ctx 98304 |
 | `systemd/llama-flint.service` | Unit — Recursive Flint 40B-A2.5B MoE (UD-Q4_K_XL, upstream llama.cpp ≥ `a37cc461`), `--n-cpu-moe 25 -ub 2048 -t 6`, KV q8/q8, ctx 131072 |
 | `systemd/colibri-qwen36.service` | Unit — Qwen3.6-35B-A3B MoE via the [Colibrì](https://github.com/JustVugg/colibri) engine (not llama.cpp), CUDA VRAM expert tier, `--auto-tier --cap 256`, `COLI_ALLOW_INSECURE_BIND=1`, `COLI_ALLOWED_HOSTS` (Host guard → 403 otherwise), `OMP_WAIT_POLICY=PASSIVE` |
-| `systemd/gpu-guard.service` | Unit — thermal watchdog, `enabled` (persistent, unlike the four services above) |
+| `systemd/gpu-guard.service` | Unit — thermal watchdog, `enabled` (persistent, unlike the six services above) |
 | `systemd/usb-port-guard.service` | System unit — disables the dead USB port11 on boot and on every resume (see `docs/usb-port11.md`) |
 | `systemd/openrgb-boot.service` | System unit — `openrgb -c 000000` (RGB off: 2× ENE DRAM + ASUS AURA USB `0b05:19af`) on boot **and on every resume** (resume re-enumerates USB and the AURA controller resets to factory colors) |
 | `systemd/videoswitch-boot.service` | System unit — `videoswitch off` at the end of boot (monitors off; `make video-on` to restore) |
@@ -96,7 +96,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 
 - Bash scripts in `bin/` and `scripts/` are `set -euo pipefail`, shellcheck-clean, everything quoted — keep new scripts to the same bar.
 - Every service unit (`llama-*.service` and `colibri-qwen36.service`) declares `Conflicts=` against **all** the other presets and against `lmstudio.service`, not just one — when adding a new preset, update the existing units too (systemd doesn't infer symmetry).
-- All five presets bind port `1234` on purpose — never assign a new preset a different port; `Conflicts=` is what makes that safe.
+- All six presets bind port `1234` on purpose — never assign a new preset a different port; `Conflicts=` is what makes that safe.
 - A non-llama.cpp engine (like Colibrì) is a first-class preset too: same port, same `Conflicts=` set, same `lmswitch` dispatch — `bin/lmswitch` doesn't assume every preset is a `llama-*.service`/`llama-server` invocation, it only assumes an OpenAI-compatible `/health` + `/v1/chat/completions` on `:1234`.
 - KV cache must stay symmetric (K quant == V quant) per service — an asymmetric K≠V pairing caused a catastrophic CUDA fallback (~1 tok/s) on Qwen3.6-27B; this was tested, not theoretical.
 - SSH aliases from the Mac must use the **absolute path** `/home/lucas/.local/bin/<script>` — non-interactive SSH sessions don't source the interactive shell's `$PATH`.
