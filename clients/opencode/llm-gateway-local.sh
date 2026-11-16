@@ -3,7 +3,7 @@
 # direto com o Ancalagon via Tailscale. Substitui o gateway do Scatha quando ele esta fora do ar:
 # o opencode continua com "escolher o modelo e ele sobe sozinho" (lmswitch + hot-swap por request).
 # Instalado como LaunchAgent por `make install-gateway-local`; logs em ~/Library/Logs/llm-gateway-local.log.
-# WoL so chega ao Ancalagon se o Mac estiver na mesma LAN (broadcast); via Tailscale, so com ele acordado.
+# WoL: broadcast na LAN + ether-wake pelo roteador ASUS via SSH (funciona fora de casa, pelo Tailscale).
 set -euo pipefail
 
 GW_DIR="${LLM_GATEWAY_DIR:-$HOME/git/homelab/compose/llm-gateway}"
@@ -13,6 +13,10 @@ cd "$GW_DIR"
 export ANC_SSH_KEY="${ANC_SSH_KEY:-$HOME/.ssh/id_ed25519}"
 export ANC_MODELS="${ANC_MODELS:-coder,qwen36,qwen38,gemma4,flint}"
 export LISTEN_PORT="${LISTEN_PORT:-8090}"
+# WoL também pelo roteador ASUS (SSH + ether-wake): acorda o Ancalagon de fora de casa, pela rota de
+# sub-rede do Tailscale — o mesmo caminho do `make wake`. Vazio = só o broadcast da LAN.
+export ANC_WAKE_ROUTER="${ANC_WAKE_ROUTER:-lucaspwo@192.168.1.2}"
+export ANC_WAKE_ROUTER_IFACE="${ANC_WAKE_ROUTER_IFACE:-br0}"
 
 # O __main__.py do gateway binda 0.0.0.0; aqui so o proprio Mac precisa acessar.
 exec "$GW_DIR/.venv/bin/python" -c '

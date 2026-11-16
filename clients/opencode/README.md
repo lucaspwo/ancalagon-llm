@@ -9,7 +9,18 @@ brew install sst/tap/opencode
 # ou: npm i -g opencode-ai
 ```
 
-## Caminho vigente: `llm-gateway` (Scatha)
+## Caminho vigente (desde 2026-11-15): gateway local no Mac, com o Scatha ligado ou desligado
+
+O Mac usa **sempre** o `llm-gateway` rodando nele mesmo (`127.0.0.1:8090`, seção "Scatha fora do ar" abaixo).
+Ele fala direto com o Ancalagon pela Tailscale e acorda a máquina pelo broadcast da LAN **e** pelo roteador
+ASUS (`ANC_WAKE_ROUTER`, `ether-wake` via SSH), o que funciona também de fora de casa. Resultado: nada no Mac
+depende do Scatha estar ligado, e quando ele voltar **não há nada a trocar** no opencode.
+
+O gateway do Scatha (abaixo) continua servindo outros dispositivos. ⚠️ Os dois gateways não se conhecem: se
+um outro dispositivo pedir um preset pelo do Scatha enquanto o Mac usa outro pelo local, um troca o modelo
+do outro (a GPU tem um preset por vez). Para um usuário só, é raro; se acontecer, a resposta demora a troca.
+
+## Caminho anterior: `llm-gateway` (Scatha)
 
 Desde 2026-07-07 o `~/.config/opencode/opencode.json` real do Mac **não** aponta
 direto para o Ancalagon — aponta para `http://llm.home.lab/v1` (`provider.ancalagon.options.baseURL`),
@@ -38,7 +49,7 @@ ou troca o preset sozinho.
 ```bash
 make install-gateway-local    # LaunchAgent: 127.0.0.1:8090, sobe no login, KeepAlive
 # no ~/.config/opencode/opencode.json: provider.ancalagon.options.baseURL = http://127.0.0.1:8090/v1
-make uninstall-gateway-local  # ao voltar para o gateway do Scatha (e restaurar http://llm.home.lab/v1)
+make uninstall-gateway-local  # só se quiser voltar a depender do gateway do Scatha (e restaurar http://llm.home.lab/v1) — não recomendado desde 2026-11-15
 ```
 
 Wrapper: [`llm-gateway-local.sh`](llm-gateway-local.sh), que usa a `.venv` e o código de
