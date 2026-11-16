@@ -2,3 +2,4 @@
 *.swp
 .specstory/
 .claude/
+__pycache__/
