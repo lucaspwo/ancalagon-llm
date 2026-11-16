@@ -14,10 +14,11 @@
             "context": 98304,
             "output": 32768
           },
-          "attachment": false,
+          "attachment": true,
           "modalities": {
             "input": [
-              "text"
+              "text",
+              "image"
             ],
             "output": [
               "text"
@@ -30,10 +31,11 @@
             "context": 40960,
             "output": 16384
           },
-          "attachment": false,
+          "attachment": true,
           "modalities": {
             "input": [
-              "text"
+              "text",
+              "image"
             ],
             "output": [
               "text"
@@ -46,10 +48,11 @@
             "context": 40960,
             "output": 16384
           },
-          "attachment": false,
+          "attachment": true,
           "modalities": {
             "input": [
-              "text"
+              "text",
+              "image"
             ],
             "output": [
               "text"
@@ -79,10 +82,11 @@
             "context": 131072,
             "output": 32768
           },
-          "attachment": false,
+          "attachment": true,
           "modalities": {
             "input": [
-              "text"
+              "text",
+              "image"
             ],
             "output": [
               "text"

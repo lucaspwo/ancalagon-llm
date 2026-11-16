@@ -17,6 +17,12 @@ export LISTEN_PORT="${LISTEN_PORT:-8090}"
 # sub-rede do Tailscale — o mesmo caminho do `make wake`. Vazio = só o broadcast da LAN.
 export ANC_WAKE_ROUTER="${ANC_WAKE_ROUTER:-lucaspwo@192.168.1.2}"
 export ANC_WAKE_ROUTER_IFACE="${ANC_WAKE_ROUTER_IFACE:-br0}"
+# "Flint com olhos": imagem pedida a um modelo sem visão é transcrita pelo visao do Mac (gla up visao) e vai
+# como texto, sem trocar o preset do Ancalagon. O gateway NÃO sobe o visao sozinho (derrubaria um
+# glaurung/flint em uso na :1235); fora do ar, a imagem vira um aviso "rode gla up visao".
+export VISION_URL="${VISION_URL:-http://127.0.0.1:1235/v1}"
+export VISION_MODEL="${VISION_MODEL:-visao}"
+export ANC_VISION_NATIVE="${ANC_VISION_NATIVE:-gemma4}"
 
 # O __main__.py do gateway binda 0.0.0.0; aqui so o proprio Mac precisa acessar.
 exec "$GW_DIR/.venv/bin/python" -c '

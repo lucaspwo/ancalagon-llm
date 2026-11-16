@@ -308,6 +308,22 @@ do Claude Code, porque cada um soma as descrições das ferramentas em todo requ
 
 ## Imagens no opencode
 
+**Desde 2026-11-15: todos os modelos do Ancalagon "veem" imagem, pelo gateway local.** Imagem mandada a
+`ancalagon/flint` (ou `coder`, `qwen36`, `qwen38`) é transcrita pelo `glaurung/visao` do Mac e chega ao modelo
+como texto (`homelab/compose/llm-gateway/app/vision.py`). O Ancalagon **não troca de preset**. No
+`opencode.json` esses modelos passaram a declarar `["text", "image"]` e `attachment: true` para o opencode
+mandar a imagem (backup: `opencode.json.bak-pre-olhos-20261115`). Requer o `visao` no ar no Mac
+(`gla up visao`, ~9 GB de RAM); fora do ar, a imagem vira um aviso e o modelo diz que não a viu.
+
+| Caso (2026-11-15) | Resultado |
+|---|---|
+| Print da Q05 do questionário para `ancalagon/flint` pelo opencode | "Classificação" (correta), 34 s, sem troca de preset |
+| Mesma imagem de novo na sessão | vem do cache do gateway, sem reler |
+| `visao` desligado, imagem nova | o flint responde que não viu a imagem e indica `gla up visao` |
+| Qualidade (benchmark `benchmarks/questionario/`) | `visao`→`flint` 19/19/18 de 20 × `gemma4`→`flint` 19/19/19: mesma faixa, ~2× mais rápido |
+
+O texto abaixo é o histórico de antes desta mudança.
+
 Só dois modelos aceitam imagem: `ancalagon/gemma4` (Gemma 4 26B com `--mmproj`, encoder de visão na CPU) e
 `glaurung/visao` (Gemma 4 E4B, `gla visao`). No `opencode.json` todos os modelos têm `modalities` e
 `attachment`: `["text", "image"]` nesses dois, `["text"]` nos demais (backup da config anterior:
