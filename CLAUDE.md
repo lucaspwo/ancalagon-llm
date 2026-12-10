@@ -34,6 +34,7 @@ Validação de mudança: **`make eval`** (`PRESET=flint` padrão; ~6 min) — ve
 - Charter de delegação cloud↔Ancalagon (quando/como usar `anc-delegate`) → [docs/delegation.md](docs/delegation.md)
 - Dados empíricos por trás das flags de tuning atuais → [benchmarks/TUNING.md](benchmarks/TUNING.md)
 - Qual preset usar como agente no opencode (benchmark agêntico + pré-prompt de regras) → [benchmarks/TUNING.md](benchmarks/TUNING.md) §20, [clients/opencode/AGENTS.md](clients/opencode/AGENTS.md)
+- Conversar com o modelo Flint via Hermes Agent (instalado no Ancalagon) → [clients/hermes/README.md](clients/hermes/README.md)
 - Diagnóstico da USB port11 morta (erro `-71` em loop) e como caçar o culpado → [docs/usb-port11.md](docs/usb-port11.md)
 
 ## Memórias relacionadas

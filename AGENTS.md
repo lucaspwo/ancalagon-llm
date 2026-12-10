@@ -36,6 +36,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 | `clients/opencode/README.md` | Setup + provider-selection guide for `opencode` |
 | `clients/opencode/sync-claude-skills.sh` | Symlinks Claude Code → opencode: plugin skills (superpowers, frontend-design) into `~/.config/opencode/skills/`, `disable-model-invocation` skills into `commands/`; reports broken `~/.claude/skills` links (`make sync-opencode-skills`) |
 | `clients/opencode/AGENTS.md` | Rules pre-prompt for local models in opencode (wired via `instructions` in `~/.config/opencode/opencode.json`) |
+| `clients/hermes/README.md` | Setup do Hermes Agent como consumidor do preset `flint` (provider custom → `llama-server` `:1234`) |
 | `skills/delegando-ancalagon/anc-delegate` | Headless delegation helper: `preflight\|gen\|iter\|health` |
 | `skills/delegando-ancalagon/SKILL.md` | Claude Code skill definition (Path 1 vs Path 2 routing rules) |
 | `benchmarks/TUNING.md`, `benchmarks/POWER.md` | Raw empirical tuning data behind current flags |
