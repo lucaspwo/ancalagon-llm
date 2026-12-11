@@ -92,6 +92,23 @@
               "text"
             ]
           }
+        },
+        "qwen4": {
+          "name": "Qwen4-Anc",
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
         }
       }
     },
