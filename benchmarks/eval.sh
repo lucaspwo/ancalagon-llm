@@ -17,7 +17,7 @@ REMOTE="${ANC_REMOTE:-Anc_U-T}"
 NOTA="${QUESTIONARIO_NOTA:-$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/Notas-Glaurung/Questionário/Questionario-ML-BigData-2026-10-18-Enunciados.md}"
 QUESTIONARIO_MINIMO="${QUESTIONARIO_MINIMO:-19}"   # 19/20 em todas as rodadas de 2026-11-15 (prompt padrão)
 # Pisos de decode (tok/s) = ~70% do medido; mesma tabela de AI_CONTEXT.md § "Como testar uma mudança"
-declare -A PISO=([coder]=55 [qwen36]=25 [qwen38]=25 [gemma4]=40 [flint]=60 [colibri]=19)
+declare -A PISO=([coder]=55 [qwen36]=25 [qwen38]=25 [gemma4]=40 [flint]=60 [qwen4]=47 [colibri]=19)
 [[ -n "${PISO[$PRESET]:-}" ]] || { echo "preset desconhecido: $PRESET (${!PISO[*]})" >&2; exit 2; }
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT

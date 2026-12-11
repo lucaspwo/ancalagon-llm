@@ -1,6 +1,6 @@
 [Unit]
 Description=llama.cpp server - Recursive Flint 40B-A2.5B (MoE, UD-Q4_K_XL, n-cpu-moe=25, ub 2048, t 6, ctx 128K, KV q8_0)
-Conflicts=llama-coder.service llama-qwen36.service llama-qwen38.service llama-gemma4.service lmstudio.service colibri-qwen36.service
+Conflicts=llama-coder.service llama-qwen36.service llama-qwen38.service llama-gemma4.service lmstudio.service colibri-qwen36.service llama-qwen4.service
 After=network-online.target
 Wants=network-online.target
 

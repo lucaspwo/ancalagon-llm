@@ -1,0 +1,24 @@
+[Unit]
+Description=llama.cpp server - Qwen4-35B-A3B (MoE + n-gram table on SSD, UD-Q4_K_XL, n-cpu-moe=24, ub 2048, t 6, ctx 128K, KV q8_0)
+Conflicts=llama-coder.service llama-qwen36.service llama-qwen38.service llama-gemma4.service llama-flint.service lmstudio.service colibri-qwen36.service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/lucas/git/llama.cpp-qwen4/build/bin
+Environment=PATH=/usr/local/cuda/bin:/usr/local/bin:/usr/bin:/bin
+# Arquitetura qwen4 exige llama.cpp com o PR #33626 (e o #33707 para o kernel CUDA fundido): build
+# SEPARADO em ~/git/llama.cpp-qwen4 (cbd157412, 2026-12-11); o ~/git/llama.cpp dos outros presets fica
+# como está. O 2º arquivo do GGUF (11,5 GB) é a tabela de n-gramas: --load-mode mmap + --lazy-mode on +
+# -ot per_layer_token_embd=CPU a deixam no SSD, lida sob demanda (recomendação da Unsloth).
+# Sweep em benchmarks/TUNING.md §22: ncmoe 24 = 15476 MiB (22 já não cabe), 66,9 tok/s, prefill 3453 tok/s.
+ExecStart=/home/lucas/git/llama.cpp-qwen4/build/bin/llama-server -m /home/lucas/models/gguf/qwen4/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --host 0.0.0.0 --port 1234 -c 131072 -ngl 99 -fa 1 -ctk q8_0 -ctv q8_0 -t 6 --n-cpu-moe 24 -ub 2048 -b 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --jinja
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+TimeoutStartSec=180
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

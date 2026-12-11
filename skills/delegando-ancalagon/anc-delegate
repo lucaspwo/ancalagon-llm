@@ -12,7 +12,7 @@ WAKE_MAC="${ANC_WAKE_MAC:-10:7C:61:45:D8:38}"
 DEFAULT_MODEL="coder"
 # Presets aceitos por --model. Espelho dos subcomandos de preset do bin/lmswitch
 # (fonte de verdade); `make check-presets` falha se os dois divergirem.
-PRESETS=(coder qwen36 qwen38 gemma4 flint colibri)
+PRESETS=(coder qwen36 qwen38 gemma4 flint qwen4 colibri)
 BOOT_TIMEOUT=120                      # s para SSH-Linux voltar após WoL/reboot
 MAX_TOKENS="${ANC_MAX_TOKENS:-8192}"   # teto de geração do `gen`; modelos com
                                        # reasoning explícito estouram fácil

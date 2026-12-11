@@ -5,7 +5,7 @@ WOL_MAC ?= 10:7C:61:45:D8:38
 WOL_ROUTER ?= lucaspwo@192.168.1.2
 WOL_IFACE ?= br0
 
-.PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets eval wake status coder qwen36 qwen38 gemma4 flint colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
+.PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets eval wake status coder qwen36 qwen38 gemma4 flint qwen4 colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
 
 install:
 	@bash scripts/install.sh
@@ -90,6 +90,9 @@ gemma4:
 
 flint:
 	@ssh $(REMOTE) /home/lucas/.local/bin/lmswitch flint
+
+qwen4:
+	@ssh $(REMOTE) /home/lucas/.local/bin/lmswitch qwen4
 
 colibri:
 	@ssh $(REMOTE) /home/lucas/.local/bin/lmswitch colibri

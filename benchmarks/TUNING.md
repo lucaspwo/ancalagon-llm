@@ -990,3 +990,56 @@ Medido direto na `:1234`, `cache_prompt: false`, 3 rodadas de um prompt de 7492 
   rodadas com `max_tokens: 6000`, entre 6,9 e 24,6 s. O raciocínio variou de 1,5K a 6K caracteres, e com
   `max_tokens: 1500` uma rodada acabou sem resposta (`finish: length`). No opencode o limite de saída do
   `gemma4` é 32K, então isso não aparece lá.
+
+## 22. Adição do preset Qwen4 — Qwen4-35B-A3B + build separado do llama.cpp (2026-12-11)
+
+**Modelo:** Qwen4-35B-A3B (Apache 2.0): 35B total / 3B ativos, + **tabela de n-gramas de 20B parâmetros**
+(bigramas/trigramas na camada 2) e MTP de 2B; 40 camadas (30 Gated DeltaNet + 10 de atenção esparsa),
+contexto nativo 1M; thinking em `reasoning_effort=high` por padrão. GGUF
+[`unsloth/Qwen4-35B-A3B-GGUF`](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) `UD-Q4_K_XL`: dois
+arquivos, **24,72 GB** (pesos) + **11,52 GB** (a tabela), sha256 da API do HF conferidos, em
+`~/models/gguf/qwen4/` (no `/`, SSD SATA SanDisk; os NVMe são NTFS do Windows e estão cheios: 32 GB e 1,9 GB
+livres). Depois do download, o `/` ficou com 39 GB livres.
+
+### Build separado
+
+A arquitetura exige o PR #33626 (`model: qwen4`, mergeado em 03/12) e, para desempenho, o #33707 (kernel
+CUDA fundido, 06/12). O `~/git/llama.cpp` dos outros presets (`29c720eaf`, 02/11) **não foi tocado**: o
+build novo vive em **`~/git/llama.cpp-qwen4`** (`cbd157412`, 2026-12-11, `1.1.1-dev build 4307`), clonado do
+local e atualizado do GitHub, com as mesmas flags do de produção (`GGML_CUDA=ON`, arch 89, `GGML_NATIVE`).
+Build de `llama-server llama-cli llama-bench` em 2 min com `-j 10`.
+
+A tabela de n-gramas fica fora da VRAM e da RAM, lida do SSD sob demanda: `--load-mode mmap --lazy-mode on
+-ot per_layer_token_embd=CPU` (recomendação da Unsloth). O medo era o SATA: a Unsloth cita 12–16 tok/s com
+a tabela em HD e ~78 em NVMe. No SATA deu **69,8 tok/s** de decode (abaixo).
+
+### Sweep de `--n-cpu-moe` (ctx 131072, KV q8_0, `-ub 2048 -b 2048 -t 6`, `-fa 1`)
+
+| ncmoe | decode | prefill (19,8K tokens) | VRAM |
+|---|---|---|---|
+| **24** | **66,9 tok/s** | **3453 tok/s** (5,7 s) | **15476 MiB** |
+| 22, 20, 18, 16, 14 | não carrega (`failed to fit params to free device memory`) | — | — |
+
+Com ctx 32K e ubatch default, ncmoe 24 ocupava 13,1 GB: o resto é o buffer de ub 2048 + KV de 128K. 23
+deixaria ~400 MiB livres, abaixo da folga de ~600 MiB adotada no flint. **Adotado: 24.** Carga a frio ~80 s.
+
+### `make eval PRESET=qwen4`
+
+| Etapa | Resultado |
+|---|---|
+| velocidade (`bench-presets.py`) | **PASS** — 69,82 tok/s (piso 47 = 70%) |
+| agente (tarefa `hard`, opencode) | **PASS** — 107 s, 11 tool calls, testes intactos (flint: 73 s, 11 calls) |
+| questionário (20 questões, texto) | **19/20** (mínimo 19) — empata com o flint |
+
+**Armadilhas (custaram duas rodadas do questionário em 0/20):**
+- O `eval.sh` chama o questionário pelo **gateway local** (`127.0.0.1:8090`), que só aceita os modelos do
+  `ANC_MODELS`: `modelo desconhecido: 'qwen4'`, e a etapa vira 0/20 sem nada a ver com o modelo. Até o
+  `qwen4` entrar no `ANC_MODELS` (gateway local e o do Scatha), rode o questionário com
+  `--url http://100.91.10.22:1234/v1`.
+- O `clients/opencode/opencode.json` do repo aponta o provider `ancalagon` para **`100.64.0.10`, que não
+  responde mais**; o IP do Ancalagon na tailnet é `100.91.10.22` (`ancalagon-ubuntu` também resolve).
+
+**Pendente:** n=1 no agente e no questionário. Repetir a tarefa `hard` 3× (como o flint no §18) e comparar
+em uso real antes de trocar o padrão; incluir `qwen4` no `ANC_MODELS` do gateway local e do llm-gateway do
+Scatha. A recomendação da Unsloth para o thinking é `temperature=1.0, top_p=0.95, top_k=20`: o preset ainda
+usa os padrões do `llama-server`.

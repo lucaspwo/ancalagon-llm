@@ -48,8 +48,9 @@ Cinco services mutuamente exclusivos (`Conflicts=`), todos na :1234. LM Studio s
 | `systemd/llama-qwen38.service` | user unit — Qwen3.8-27B IQ3_M (fork), KV q8/q8, ctx 40K, `-np 1` (TUNING.md §20) | idem |
 | `systemd/llama-gemma4.service` | user unit — Gemma 4 26B-A4B-it MoE, `--n-cpu-moe 8 -ub 2048 -t 6`, KV q4/q4, ctx 96K | `~/.config/systemd/user/` no Ancalagon |
 | `systemd/llama-flint.service` | user unit — Recursive Flint 40B-A2.5B MoE UD-Q4_K_XL, `--n-cpu-moe 25 -ub 2048 -t 6`, KV q8/q8, ctx 128K | idem |
+| `systemd/llama-qwen4.service` | user unit — Qwen4-35B-A3B MoE UD-Q4_K_XL (+ tabela de n-gramas no SSD), build separado `~/git/llama.cpp-qwen4`, `--n-cpu-moe 24 -ub 2048 -t 6`, KV q8/q8, ctx 128K | idem |
 | `systemd/colibri-qwen36.service` | user unit — Qwen3.6-35B-A3B via engine Colibri, tier CUDA (`--auto-tier --cap 256`) | `~/.config/systemd/user/` no Ancalagon |
-| `bin/lmswitch` | wrapper com subcomandos `coder\|qwen36\|qwen38\|gemma4\|flint\|colibri\|off\|sleep\|status\|logs` | `~/.local/bin/` no Ancalagon |
+| `bin/lmswitch` | wrapper com subcomandos `coder\|qwen36\|qwen38\|gemma4\|flint\|qwen4\|colibri\|off\|sleep\|status\|logs` | `~/.local/bin/` no Ancalagon |
 | `bin/gpu-guard` | watchdog térmico (nvidia-smi, escalonado WARN/CRIT) | `~/.local/bin/` + user unit `enabled` |
 | `systemd/gpu-guard.service` | user unit do watchdog, persistente (sobe no boot) | `~/.config/systemd/user/` no Ancalagon |
 | `bin/usb-port-guard` | desabilita a USB port11 morta (erro -71 em loop) | `/usr/local/bin/` no Ancalagon |
@@ -83,7 +84,7 @@ Cinco services mutuamente exclusivos (`Conflicts=`), todos na :1234. LM Studio s
 make install
 
 # Restart do service afetado
-make coder     # ou make qwen36, make qwen38, make gemma4, make flint, make colibri
+make coder     # ou make qwen36, make qwen38, make gemma4, make flint, make qwen4, make colibri
 
 # Verificar saúde
 make status
@@ -96,6 +97,7 @@ make status
 #   qwen38: <25 tok/s = regressão
 #   gemma4: <40 tok/s = regressão
 #   flint: <60 tok/s = regressão (86,6 tok/s medido em 2026-11-02; piso = 70%)
+#   qwen4: <47 tok/s = regressão (69,8 tok/s medido em 2026-12-11; piso = 70%)
 #   colibri: <19 tok/s = regressão (medido 27,4 tok/s estável em 2026-09-27, tier CUDA
 #            com 7142/10240 experts residentes em VRAM; piso = 70% do medido. Com o
 #            bench-presets.py e OMP_WAIT_POLICY=PASSIVE dá ~33,6 tok/s — TUNING.md §17)

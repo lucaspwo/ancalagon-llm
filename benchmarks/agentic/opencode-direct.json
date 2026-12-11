@@ -49,6 +49,13 @@
             "context": 131072,
             "output": 32768
           }
+        },
+        "qwen4": {
+          "name": "qwen4",
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
         }
       }
     }

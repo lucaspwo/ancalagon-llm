@@ -1,6 +1,6 @@
 [Unit]
 Description=llama.cpp server - Gemma 4 26B-A4B-it + visão (MoE, n-cpu-moe=8, ub 2048, t 6, KV q4_0, mmproj na CPU)
-Conflicts=llama-coder.service llama-qwen36.service llama-qwen38.service lmstudio.service colibri-qwen36.service llama-flint.service
+Conflicts=llama-coder.service llama-qwen36.service llama-qwen38.service lmstudio.service colibri-qwen36.service llama-flint.service llama-qwen4.service
 After=network-online.target
 Wants=network-online.target
 

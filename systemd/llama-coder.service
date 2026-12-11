@@ -1,6 +1,6 @@
 [Unit]
 Description=llama.cpp server - Qwen3-Coder-30B (MoE, n-cpu-moe=17, ub 2048, t 6, 100%% attention on GPU)
-Conflicts=llama-qwen36.service llama-gemma4.service llama-qwen38.service lmstudio.service colibri-qwen36.service llama-flint.service
+Conflicts=llama-qwen36.service llama-gemma4.service llama-qwen38.service lmstudio.service colibri-qwen36.service llama-flint.service llama-qwen4.service
 After=network-online.target
 Wants=network-online.target
 

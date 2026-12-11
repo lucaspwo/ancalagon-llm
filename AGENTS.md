@@ -12,14 +12,15 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 | `systemd/llama-qwen38.service` | Unit — Qwen3.8-27B-IQ3_M (fork `turbo-tan/llama.cpp-tq3`), KV q8/q8, ctx 40960, `-np 1` (one slot owns the whole KV; with the default 4 slots the opencode's parallel requests overflowed it — `benchmarks/TUNING.md` §20) |
 | `systemd/llama-gemma4.service` | Unit — Gemma 4 26B-A4B-it MoE, `--n-cpu-moe 8 -ub 2048 -t 6`, KV q4/q4, ctx 98304 |
 | `systemd/llama-flint.service` | Unit — Recursive Flint 40B-A2.5B MoE (UD-Q4_K_XL, upstream llama.cpp ≥ `a37cc461`), `--n-cpu-moe 25 -ub 2048 -t 6`, KV q8/q8, ctx 131072 |
+| `systemd/llama-qwen4.service` | Unit — Qwen4-35B-A3B MoE (UD-Q4_K_XL + tabela de n-gramas de 11,5 GB lida do SSD), build **separado** `~/git/llama.cpp-qwen4` (PR #33626), `--n-cpu-moe 24 -ub 2048 -t 6`, KV q8/q8, ctx 131072 |
 | `systemd/colibri-qwen36.service` | Unit — Qwen3.6-35B-A3B MoE via the [Colibrì](https://github.com/JustVugg/colibri) engine (not llama.cpp), CUDA VRAM expert tier, `--auto-tier --cap 256`, `COLI_ALLOW_INSECURE_BIND=1`, `COLI_ALLOWED_HOSTS` (Host guard → 403 otherwise), `OMP_WAIT_POLICY=PASSIVE` |
-| `systemd/gpu-guard.service` | Unit — thermal watchdog, `enabled` (persistent, unlike the six services above) |
+| `systemd/gpu-guard.service` | Unit — thermal watchdog, `enabled` (persistent, unlike the seven services above) |
 | `systemd/usb-port-guard.service` | System unit — disables the dead USB port11 on boot and on every resume (see `docs/usb-port11.md`) |
 | `systemd/openrgb-boot.service` | System unit — `openrgb -c 000000` (RGB off: 2× ENE DRAM + ASUS AURA USB `0b05:19af`) on boot **and on every resume** (resume re-enumerates USB and the AURA controller resets to factory colors) |
 | `systemd/videoswitch-boot.service` | System unit — `videoswitch off` at the end of boot (monitors off; `make video-on` to restore) |
 | `systemd/99-wol.yaml` | netplan override — arms Wake-on-LAN on `eno1` |
 | `systemd/console-setup` | `/etc/default/console-setup` — TTY font config |
-| `bin/lmswitch` | Preset switcher (runs on Ancalagon): `coder\|qwen36\|qwen38\|gemma4\|flint\|colibri\|off\|sleep\|status\|logs` |
+| `bin/lmswitch` | Preset switcher (runs on Ancalagon): `coder\|qwen36\|qwen38\|gemma4\|flint\|qwen4\|colibri\|off\|sleep\|status\|logs` |
 | `bin/gpu-guard` | Thermal watchdog daemon (nvidia-smi polling loop) |
 | `bin/usb-port-guard` | Disables a dead USB port by PCI address (bus number is not stable across boots) |
 | `bin/videoswitch` | DPMS toggle for the physical console (`off\|on\|status`); `off` also arms the VT idle-blank timer (`BLANK_MIN`, 1 min) because key/mouse events relight the output with no DRM hotplug |
@@ -47,11 +48,11 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 ## Key symbols
 
 - `bin/lmswitch:27` — `wait_ready()` — polls `/health` up to 90s (or the optional 3rd-arg timeout) after starting a service; aborts if the unit isn't active
-- `bin/lmswitch:50` — `ALL_SERVICES` array + `stop_all()` — single source of the six service names, shared by every case that needs to stop everything else first
+- `bin/lmswitch:50` — `ALL_SERVICES` array + `stop_all()` — single source of the seven service names, shared by every case that needs to stop everything else first
 - `bin/lmswitch:58` — main `case "$COMMAND" in` dispatch for `coder|qwen36|qwen38|gemma4|flint|colibri|off|sleep|status|logs` (`flint` waits up to 180 s: `wait_ready` takes an optional timeout, the 25 GB GGUF took 75 s cold)
-- `bin/lmswitch:94` — `sleep|suspend` case — stops all six services via `stop_all`, detaches `sudo -n systemctl suspend` via `nohup … & disown`
+- `bin/lmswitch:94` — `sleep|suspend` case — stops all seven services via `stop_all`, detaches `sudo -n systemctl suspend` via `nohup … & disown`
 - `bin/gpu-guard:12` — `WARN_TEMP`/`CRIT_TEMP` defaults (82°C / 86°C), empirically calibrated
-- `bin/gpu-guard:22` — `active_service()` — finds which of the six presets is active (`llama-flint` added 2026-11-02) (renamed from `active_llama` on 2026-09-27 while fixing a real gap: the list was stuck at three names — coder/qwen36/gemma4 — and had never picked up `qwen38`, so the thermal watchdog couldn't cut that preset under sustained overheat; fixed alongside adding `colibri-qwen36`)
+- `bin/gpu-guard:22` — `active_service()` — finds which of the seven presets is active (`llama-flint` added 2026-11-02, `llama-qwen4` 2026-12-11) (renamed from `active_llama` on 2026-09-27 while fixing a real gap: the list was stuck at three names — coder/qwen36/gemma4 — and had never picked up `qwen38`, so the thermal watchdog couldn't cut that preset under sustained overheat; fixed alongside adding `colibri-qwen36`)
 - `bin/gpu-guard:28` — main polling loop — escalates WARN (log only) → sustained CRIT (`HOLD` seconds) → `systemctl --user stop` on the active service
 - `bin/videoswitch:31` — `require_fb()` — guards that `/sys/class/graphics/fb0/blank` exists
 - `bin/videoswitch:30` — `off|on|status` dispatch — writes to `fb0` via `sudo -n sh -c`, persists last state to `/run/videoswitch.state` (the `nvidia-drm` driver returns empty on read)
@@ -97,7 +98,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 
 - Bash scripts in `bin/` and `scripts/` are `set -euo pipefail`, shellcheck-clean, everything quoted — keep new scripts to the same bar.
 - Every service unit (`llama-*.service` and `colibri-qwen36.service`) declares `Conflicts=` against **all** the other presets and against `lmstudio.service`, not just one — when adding a new preset, update the existing units too (systemd doesn't infer symmetry).
-- All six presets bind port `1234` on purpose — never assign a new preset a different port; `Conflicts=` is what makes that safe.
+- All seven presets bind port `1234` on purpose — never assign a new preset a different port; `Conflicts=` is what makes that safe.
 - A non-llama.cpp engine (like Colibrì) is a first-class preset too: same port, same `Conflicts=` set, same `lmswitch` dispatch — `bin/lmswitch` doesn't assume every preset is a `llama-*.service`/`llama-server` invocation, it only assumes an OpenAI-compatible `/health` + `/v1/chat/completions` on `:1234`.
 - KV cache must stay symmetric (K quant == V quant) per service — an asymmetric K≠V pairing caused a catastrophic CUDA fallback (~1 tok/s) on Qwen3.6-27B; this was tested, not theoretical.
 - SSH aliases from the Mac must use the **absolute path** `/home/lucas/.local/bin/<script>` — non-interactive SSH sessions don't source the interactive shell's `$PATH`.
