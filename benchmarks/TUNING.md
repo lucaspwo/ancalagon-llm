@@ -1040,6 +1040,10 @@ deixaria ~400 MiB livres, abaixo da folga de ~600 MiB adotada no flint. **Adotad
   responde mais**; o IP do Ancalagon na tailnet é `100.91.10.22` (`ancalagon-ubuntu` também resolve).
 
 **Pendente:** n=1 no agente e no questionário. Repetir a tarefa `hard` 3× (como o flint no §18) e comparar
-em uso real antes de trocar o padrão; incluir `qwen4` no `ANC_MODELS` do gateway local e do llm-gateway do
-Scatha. A recomendação da Unsloth para o thinking é `temperature=1.0, top_p=0.95, top_k=20`: o preset ainda
+em uso real antes de trocar o padrão. A recomendação da Unsloth para o thinking é `temperature=1.0, top_p=0.95, top_k=20`: o preset ainda
 usa os padrões do `llama-server`.
+
+**Gateways (2026-12-11):** `qwen4` entrou no `ANC_MODELS` do gateway local (`clients/opencode/llm-gateway-local.sh`)
+e do llm-gateway do Scatha (homelab `54b225e`, `.env` do LXC 110). Prova pelo gateway do Scatha: pedir `qwen4`
+subiu o preset em 19 s (page cache quente) e pedir `flint` em seguida trocou em ~85 s. Com isso o questionário
+do `eval.sh` volta a funcionar pelo gateway local, sem `--url`.

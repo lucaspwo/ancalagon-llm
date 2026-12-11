@@ -11,7 +11,7 @@ cd "$GW_DIR"
 
 # Defaults do app/config.py ja apontam para os nos MagicDNS (ancalagon-ubuntu / ancalagon).
 export ANC_SSH_KEY="${ANC_SSH_KEY:-$HOME/.ssh/id_ed25519}"
-export ANC_MODELS="${ANC_MODELS:-coder,qwen36,qwen38,gemma4,flint}"
+export ANC_MODELS="${ANC_MODELS:-coder,qwen36,qwen38,gemma4,flint,qwen4}"
 export LISTEN_PORT="${LISTEN_PORT:-8090}"
 # WoL também pelo roteador ASUS (SSH + ether-wake): acorda o Ancalagon de fora de casa, pela rota de
 # sub-rede do Tailscale — o mesmo caminho do `make wake`. Vazio = só o broadcast da LAN.
