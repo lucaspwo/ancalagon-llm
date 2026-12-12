@@ -1,9 +1,10 @@
 REMOTE ?= Anc_U-T
-# WoL: o ASUS (modo AP) manda o magic packet de dentro da LAN; a rota 192.168.1.2/32
-# anunciada pelo Apple TV no Tailscale faz isso funcionar também de fora de casa.
-WOL_MAC ?= 10:7C:61:45:D8:38
-WOL_ROUTER ?= lucaspwo@192.168.1.2
-WOL_IFACE ?= br0
+# WoL (desde 2026-12-12): o Ancalagon está no Wi-Fi e nenhum broadcast o acorda. O Pi do painel tem
+# cabo direto na eno1 dele e manda o magic packet: a chave do Mac só roda o `anc-wol` lá
+# (forced-command; repo homelab, scripts/panel/wol-authorized_keys). Pela tailnet, vale fora de casa.
+# Reserva: o Scatha pede ao Pi pela LAN (`panel-anc-wake`), se o Tailscale do Pi cair.
+WOL_PI ?= wol@100.99.208.30
+WOL_BRIDGE ?= root@100.91.10.29
 
 .PHONY: install install-system install-gla install-memoria install-skill install-gateway-local uninstall-gateway-local sync-opencode-skills sync-opencode-template check-presets eval wake status coder qwen36 qwen38 gemma4 flint qwen4 colibri off sleep logs video-off video-on video-status bootwin bootwin-dry
 
@@ -66,12 +67,9 @@ sync-opencode-template:
 	@git diff --stat -- clients/opencode/opencode.json
 
 wake:
-	@if ssh -o BatchMode=yes -o ConnectTimeout=5 $(WOL_ROUTER) 'ether-wake -i $(WOL_IFACE) $(WOL_MAC)'; then \
-		echo "WoL enviado via ASUS ($(WOL_ROUTER), $(WOL_IFACE)) para $(WOL_MAC)"; \
-	else \
-		echo "ASUS ($(WOL_ROUTER)) inacessível — fallback para wakeonlan local (só alcança a LAN)" >&2; \
-		wakeonlan $(WOL_MAC); \
-	fi
+	@ssh -o BatchMode=yes -o ConnectTimeout=5 $(WOL_PI) anc-wol || { \
+		echo "Pi ($(WOL_PI)) inacessível pela tailnet — pedindo pelo Scatha ($(WOL_BRIDGE), Pi pela LAN)" >&2; \
+		ssh -o BatchMode=yes -o ConnectTimeout=5 $(WOL_BRIDGE) panel-anc-wake; }
 
 status:
 	@ssh $(REMOTE) /home/lucas/.local/bin/lmswitch status

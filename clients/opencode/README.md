@@ -12,8 +12,9 @@ brew install sst/tap/opencode
 ## Caminho vigente (desde 2026-11-15): gateway local no Mac, com o Scatha ligado ou desligado
 
 O Mac usa **sempre** o `llm-gateway` rodando nele mesmo (`127.0.0.1:8090`, seção "Scatha fora do ar" abaixo).
-Ele fala direto com o Ancalagon pela Tailscale e acorda a máquina pelo broadcast da LAN **e** pelo roteador
-ASUS (`ANC_WAKE_ROUTER`, `ether-wake` via SSH), o que funciona também de fora de casa. Resultado: nada no Mac
+Ele fala direto com o Ancalagon pela Tailscale e acorda a máquina pelo broadcast da LAN **e** por SSH no
+Pi do painel (`ANC_WAKE_ROUTER=wol@100.99.208.30`, desde 2026-12-12: o Ancalagon está no Wi-Fi e só o cabo
+direto Pi↔Ancalagon leva o pacote), o que funciona também de fora de casa. Resultado: nada no Mac
 depende do Scatha estar ligado, e quando ele voltar **não há nada a trocar** no opencode.
 
 O gateway do Scatha (abaixo) continua servindo outros dispositivos. ⚠️ Os dois gateways não se conhecem: se

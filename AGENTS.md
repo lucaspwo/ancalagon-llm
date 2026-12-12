@@ -78,7 +78,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 - `skills/delegando-ancalagon/anc-delegate:50` — `validate_model()` — rejects an unknown `--model` before any SSH/WoL; the list is `PRESETS=(...)` (`:15`), kept in sync with `bin/lmswitch` by `make check-presets` (`scripts/check-presets.sh`)
 - `skills/delegando-ancalagon/anc-delegate:62` — `active_service()` — SSH probe for whichever `llama-*`/`colibri-*` service is active (no hardcoded list)
 - `skills/delegando-ancalagon/anc-delegate:72` — `ensure_model()` — keeps the active service if healthy, else starts via `lmswitch`
-- `skills/delegando-ancalagon/anc-delegate:89` — `wake_and_wait()` — sends `wakeonlan`, polls SSH up to `BOOT_TIMEOUT` (120s)
+- `skills/delegando-ancalagon/anc-delegate:89` — `wake_and_wait()` — asks the panel Pi for WoL (`ssh wol@100.99.208.30`, Scatha `panel-anc-wake` as fallback), polls SSH up to `BOOT_TIMEOUT` (120s)
 - `skills/delegando-ancalagon/anc-delegate:117` — `preflight()` — SSH-alive → WoL → Windows-reachable-reboot escalation; returns terminal error rather than looping
 - `skills/delegando-ancalagon/anc-delegate:143` — `gen()` — Path 1: one-shot `curl` to `/v1/chat/completions`, aborts if the briefing is ~40K+ estimated tokens
 - `skills/delegando-ancalagon/anc-delegate:205` — `iter()` — Path 2: headless `local-claude --backend remote -p <briefing> --output-format json --allowedTools <ALLOWED_TOOLS>` (test runners + read-only git; override `ANC_ALLOWED_TOOLS`, `;`-separated). Without it, headless Bash beyond read-only is refused (local-claude runs in `acceptEdits`)
@@ -92,7 +92,7 @@ Operational provisioning of the Ancalagon Ubuntu box as a dedicated local LLM se
 - Deploy: `make install` (units + wrappers) · `make install-system` (one-time host prerequisites) · `make install-gla` / `make install-memoria` / `make install-skill` / `make install-gateway-local` (Mac-side components; `install-memoria` links `memoria-gravar` into `~/.local/bin`; the last one is a LaunchAgent running the homelab llm-gateway on 127.0.0.1:8090 while Scatha is down)
 - Regression: `make eval [PRESET=flint]` (`benchmarks/eval.sh`: speed vs floor, agentic `hard` task, multiple-choice quiz; PASS/FAIL, exit 1)
 - Consistency: `make check-presets` (anc-delegate `PRESETS` vs `bin/lmswitch`) · `make sync-opencode-template` (regenerates `clients/opencode/opencode.json` from the live config)
-- Run: `make coder` / `make qwen36` / `make qwen38` / `make gemma4` / `make flint` / `make colibri` (start a preset) · `make status` (health) · `make logs` (tail journal) · `make off` / `make sleep` (stop / suspend) · `make wake` (WoL: `ssh lucaspwo@192.168.1.2 ether-wake -i br0 <MAC>` on the ASUS, falls back to local `wakeonlan`)
+- Run: `make coder` / `make qwen36` / `make qwen38` / `make gemma4` / `make flint` / `make colibri` (start a preset) · `make status` (health) · `make logs` (tail journal) · `make off` / `make sleep` (stop / suspend) · `make wake` (WoL: `ssh wol@100.99.208.30` on the panel Pi, forced-command `anc-wol`; falls back to `ssh root@100.91.10.29 panel-anc-wake`)
 
 ## Conventions & constraints
 

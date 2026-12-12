@@ -97,7 +97,7 @@ make qwen4     # start Qwen4-35B-A3B (MoE + n-gram table on SSD, --n-cpu-moe 24,
 make colibri   # start Qwen3.6-35B-A3B via Colibri (CUDA VRAM tier, ~70% experts resident)
 make off       # stop whichever preset is active
 make sleep     # stop + suspend the whole machine (wake via WoL)
-make wake      # WoL via the ASUS router over SSH (works off-LAN through Tailscale); falls back to local wakeonlan
+make wake      # WoL via the panel Pi (direct cable to eno1) over Tailscale; falls back to asking the Scatha
 make status    # service states + health probe on :1234
 make logs      # tail the journal of the active preset
 ```

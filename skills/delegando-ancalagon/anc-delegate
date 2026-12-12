@@ -8,7 +8,10 @@ REMOTE="${ANC_REMOTE:-Anc_U-T}"
 HOST="${ANC_HOST:-ancalagon-ubuntu}"  # MagicDNS Tailscale (resolve dinâmico; sem IP hardcoded)
 PORT="${ANC_PORT:-1234}"
 WIN_HOST="${ANC_WIN_HOST:-ancalagon}" # nó Tailscale do Windows (MagicDNS)
-WAKE_MAC="${ANC_WAKE_MAC:-10:7C:61:45:D8:38}"
+# WoL pelo Pi do painel (cabo direto na eno1; o Ancalagon está no Wi-Fi e broadcast não o acorda).
+# A chave do Mac só roda o `anc-wol` lá. Reserva: o Scatha pede ao Pi pela LAN. Desde 2026-12-12.
+WOL_PI="${ANC_WOL_PI:-wol@100.99.208.30}"
+WOL_BRIDGE="${ANC_WOL_BRIDGE:-root@100.91.10.29}"
 DEFAULT_MODEL="coder"
 # Presets aceitos por --model. Espelho dos subcomandos de preset do bin/lmswitch
 # (fonte de verdade); `make check-presets` falha se os dois divergirem.
@@ -87,8 +90,12 @@ ensure_model() {
 }
 
 wake_and_wait() {
-  log "Mandando magic packet WoL ($WAKE_MAC)..."
-  wakeonlan "$WAKE_MAC" >/dev/null 2>&1 || log "WARN: wakeonlan falhou"
+  log "Mandando magic packet WoL pelo Pi ($WOL_PI)..."
+  if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$WOL_PI" anc-wol >/dev/null 2>&1; then
+    log "WARN: WoL pelo Pi falhou — pedindo pelo Scatha ($WOL_BRIDGE)"
+    ssh -o ConnectTimeout=5 -o BatchMode=yes "$WOL_BRIDGE" panel-anc-wake >/dev/null 2>&1 \
+      || log "WARN: WoL pelo Scatha também falhou"
+  fi
   log "Aguardando SSH-Linux voltar (até ${BOOT_TIMEOUT}s)..."
   local waited=0
   while (( waited < BOOT_TIMEOUT )); do
