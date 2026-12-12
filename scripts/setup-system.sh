@@ -110,4 +110,4 @@ sudo systemctl stop openrgb-boot.service
 
 echo ""
 echo "Done. Teste com: lmswitch sleep (do Ancalagon) ou anc_lin_sleep (do Mac)"
-echo "Acordar com: wakeonlan 10:7C:61:45:D8:38 (do Mac)"
+echo "Acordar com: make wake (do Mac; o WoL sai do Pi do painel, por cabo direto na eno1)"
