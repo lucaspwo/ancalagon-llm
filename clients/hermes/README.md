@@ -45,6 +45,26 @@ hermes chat -q "Reply with the single word: ok" --oneshot -Q \
 
 Flags principais: `-m/--model`, `-t/--toolsets` (csv), `--provider`, `--base-url` (endpoint OpenAI-compatible para `--provider custom`), `--api-key` (só no launch), `-q/--query`, `--oneshot`, `--max-turns N`, `--yolo`, `--safe-mode`, `--ignore-user-config`, `--format {text,stream-json}`.
 
+## Troca de modelo / delegação para outros presets
+
+O Hermes consegue trocar de modelo por conta própria (alias, override por invocação, fallback, subagentes, auxiliares, roteamento por API server) — não é preciso reinstalar:
+
+- **Alias `gemma4`** (criado via `hermes config set`, 2026-12-10) → `model_aliases.gemma4` no `config.yaml`:
+  - `model: /home/lucas/.lmstudio/models/lmstudio-community/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-Q4_K_M.gguf`
+  - `provider: custom`, `base_url: http://localhost:1234/v1`
+- **Por invocação** (one-shot/TUI): `hermes chat -z "<prompt>" --oneshot -m gemma4 --provider custom --base-url http://localhost:1234/v1 --image <caminho>`.
+- **Mid-session**: `/model gemma4` (via `model_aliases`).
+- **Fallback**: `hermes fallback` (cadeia primário → fallbacks).
+- **Auxiliares**: `auxiliary.vision` (provider/model) para imagem/browser screenshots.
+- **Subagentes**: `delegate_task` com `model`/`provider`/`fallback_providers`.
+- **API server**: `platforms.api_server.extra.model_routes` (roteamento por cliente).
+
+### Delegação de imagem → gemma4
+
+- Preset `flint` **não tem** `--mmproj` (só texto) → erro `500: image input is not supported`.
+- Preset `gemma4` é o **único vision-capable** (`--mmproj` + encoder BF16 na CPU via `--no-mmproj-offload`).
+- Delegação: apontar o Hermes pro modelo gemma4 (alias acima) e garantir o server `:1234` no preset `gemma4` (`lmswitch gemma4`).
+
 ## Validação
 
 - `hermes doctor` → venv staged, config v57, sem retired model.
@@ -57,8 +77,10 @@ Flags principais: `-m/--model`, `-t/--toolsets` (csv), `--provider`, `--base-url
 - `context_length` = janela total (input+output); auto-detect pode falhar num server local sem `/v1/models` — por isso fixado em `131072` (ctx do Flint).
 - Sem API key (server local sem auth). `provider: "custom"` cobre llama.cpp/Ollama/vLLM; LM Studio é first-class (`lmstudio`).
 - O install.sh pula setup/gateway quando não há TTY; gateway (`hermes gateway`) não configurado — conversa via CLI/TUI.
-- Sem unit systemd dedicada: start manual via `hermes` / `hermes chat`.
+- **Unit systemd dedicada existe e está ativa**: `/home/lucas/.config/systemd/user/hermes-gateway.service` (`Type=simple`, `Restart=always`, `RestartSec=5`) — start via `systemctl --user enable --now hermes-gateway.service`; gateway rodando (Telegram) desde 2026-12-10.
+- Preset `flint` **não tem** `--mmproj` (só texto) → erro `500: image input is not supported`; delegar ações com imagem ao preset `gemma4` (único com `--mmproj`, encoder de visão na CPU via `--no-mmproj-offload`).
 
 ## Próximos passos
 
 - Habilitar toolsets/approval (`--toolsets`, `--yolo`) para uso agêntico; ver docs de Tools/Security.
+- Validar delegação de imagem → gemma4: `lmswitch gemma4` no Ancalagon + one-shot `hermes chat -z "<prompt>" --oneshot -m gemma4 --provider custom --base-url http://localhost:1234/v1 --image <caminho>`; reverter com `lmswitch flint`.
